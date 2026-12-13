@@ -6,8 +6,6 @@ A browser tool that replays real Himalayan outburst floods on satellite terrain 
 
 ![The flood reaching Lachen, South Lhonak 2023](docs/images/watch.jpg)
 
-Status: working prototype. The data pipeline, the forecasting core and the viewer are built and tested. The flood model is a simplified 1-D model and has not been validated against a published flood. Use it for planning. It does not send real warnings.
-
 ## Features
 
 - Three real floods: Bhote Koshi 2026 (Nepal), Dig Tsho 1985 (Nepal) and South Lhonak 2023 (Sikkim, India), each on 30 m Copernicus terrain.
@@ -33,8 +31,6 @@ Status: working prototype. The data pipeline, the forecasting core and the viewe
 3. **Forecast:** a particle filter combines the motion, the weather and a slope-stability model into a probability of failure.
 4. **Simulate:** a 1-D diffusive-wave model routes the flood down the real river path and gives arrival time and depth at each village.
 5. **Plan:** sensor positions and alert delays turn arrival times into warning times.
-
-The blind test on South Lhonak came out negative. Using only data up to the end of 2021, the filter did not warn before the October 2023 failure, because the moraine's motion stayed below the noise floor. Details are in `PROTOCOL.md`.
 
 ## Built with
 
@@ -90,7 +86,11 @@ This needs the Copernicus GLO-30 elevation tiles named in `sites/<id>/site.json`
 | `docs/` | Fact sheet with sources (`FACTS.md`), design notes, screenshots |
 | `data/raw/` | Downloaded satellite data and terrain. Not committed. |
 
-## Limitations
+## Status and limitations
+
+Status: working prototype. The data pipeline, the forecasting core and the viewer are built and tested. The flood model is a simplified 1-D model and has not been validated against a published flood. Use it for planning. It does not send real warnings.
+
+The blind test on South Lhonak came out negative. Using only data up to the end of 2021, the filter did not warn before the October 2023 failure, because the moraine's motion stayed below the noise floor. Details are in `PROTOCOL.md`.
 
 - The flood model is 1-D and ignores inertia. Channel width, roughness and debris load are assumptions, not measurements.
 - On Bhote Koshi the arrival times are compared against the geopera reconstruction, which is itself a model, not a measurement.
