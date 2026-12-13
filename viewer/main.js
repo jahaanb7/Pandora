@@ -47,7 +47,7 @@ function colorFor(h, ny, mode) {
   if (mode === 'relief') { const g = 0.18 + 0.62 * ny ** 1.4; return c.setRGB(g * 0.93, g * 0.97, g); }
   if (d > 555 && ny > 0.6) return c.set('#ddebf5');
   if (d > 255 && ny > 0.75) return c.set('#c4d5e2');
-  if (ny < 0.55) return c.set(d > 405 ? '#6f6a63' : '#7b6f60');
+  if (ny < 0.55) return c.set(d > 405 ? '#747779' : '#777b78');
   if (d < 205) return c.set(d < -700 ? '#5f7550' : '#767a5e');
   return c.set('#8b8579');
 }
@@ -76,8 +76,9 @@ function recolor(mesh) {
 
 // ---------- renderer and scene ----------
 const MIST = '#a7b9b8';
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-let dpr = Math.min(devicePixelRatio, 1.5); renderer.setPixelRatio(dpr); $('#gl').appendChild(renderer.domElement);
+const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance' });
+const maxDpr = Math.min(devicePixelRatio, 1.5);
+let dpr = maxDpr; renderer.shadowMap.enabled = false; renderer.setPixelRatio(dpr); $('#gl').appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(MIST); scene.fog = new THREE.Fog(MIST, 22, 150);
 const revealUniform = { value: reducedMotion.matches ? 1000 : 0 }, rippleTime = { value: 0 };
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-6, 5, -4); scene.add(sun, new THREE.HemisphereLight(0xbcd4ee, 0x5a5648, 0.9));
@@ -95,8 +96,27 @@ const overview = buildMesh(ovH, O.rows, O.cols, O.dx_m, O.dy_m, 0, 0, skip), cro
 [overview, crop].forEach(m => { recolor(m); scene.add(m); prepareTerrainRaycast(m); m.geometry.computeBoundingBox();
   m.material.onBeforeCompile = shader => {
     shader.uniforms.uReveal = revealUniform; shader.uniforms.uLake = { value: new THREE.Vector2(lake.x, lake.z) };
-    shader.vertexShader = 'varying vec2 vGround;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position.xz;');
-    shader.fragmentShader = 'uniform float uReveal; uniform vec2 uLake; varying vec2 vGround;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (distance(vGround, uLake) > uReveal) discard;');
+    shader.vertexShader = 'varying vec3 vTerrainWorld; varying vec2 vGround;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTerrainWorld = (modelMatrix * vec4(position, 1.0)).xyz; vGround = vTerrainWorld.xz;');
+    shader.fragmentShader = `
+      varying vec3 vTerrainWorld;
+      uniform float uReveal; uniform vec2 uLake; varying vec2 vGround;
+      float rockHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float rockNoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(rockHash(i), rockHash(i + vec2(1, 0)), f.x),
+                   mix(rockHash(i + vec2(0, 1)), rockHash(i + vec2(1)), f.x), f.y);
+      }
+    ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (distance(vGround, uLake) > uReveal) discard;').replace('#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      float detailFade = 1.0 - smoothstep(2.0, 14.0, length(vViewPosition));
+      vec2 rockUV = vTerrainWorld.xz * vec2(24.0, 48.0) + vTerrainWorld.y * 9.0;
+      float rock = rockNoise(rockUV) + 0.5 * rockNoise(rockUV * 2.03) + 0.25 * rockNoise(rockUV * 4.11);
+      vec3 dpdx = dFdx(-vViewPosition), dpdy = dFdy(-vViewPosition);
+      vec3 rx = cross(dpdy, normal), ry = cross(normal, dpdx);
+      float det = dot(dpdx, rx);
+      vec3 grad = (dFdx(rock) * rx + dFdy(rock) * ry) / max(abs(det), 1e-8) * sign(det);
+      normal = normalize(normal - grad * 0.0025 * detailFade);
+    `);
   }; });
 { const p = [], ix = [], y = Y(LZ) + 0.004;
   for (let r = 0; r < C.rows - 1; r++) for (let q = 0; q < C.cols - 1; q++) if (lakeMask[r * C.cols + q] && lakeMask[r * C.cols + q + 1] && lakeMask[(r + 1) * C.cols + q] && lakeMask[(r + 1) * C.cols + q + 1]) {
@@ -116,14 +136,15 @@ controls.enableDamping = !reducedMotion.matches; controls.dampingFactor = 0.08; 
 const points = flood.path.x_km.map((x, i) => new THREE.Vector3(x, Math.max(Y(flood.path.ground_m[i]), terrainHeight(x, flood.path.z_km[i])), flood.path.z_km[i]));
 const texLoader = new THREE.TextureLoader(), tiled = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 const waterNormal = tiled(texLoader.load('assets/textures/water-normal.png')), foamMap = tiled(texLoader.load('assets/textures/foam.png'));
-const lift = 0.008, ribbon = buildFlood(THREE, points.map(p => p.clone().add(new THREE.Vector3(0, lift, 0))), 0.32, (x, z) => terrainHeight(x, z) + lift); ribbon.children[0].material.uniforms.uNormalMap.value = waterNormal; ribbon.children[0].material.uniforms.uFoamMap.value = foamMap; scene.add(ribbon);
-function pathAt(distance) {
-  const ds = flood.path.d_km, d = THREE.MathUtils.clamp(distance, ds[0], ds.at(-1)), i = Math.max(1, ds.findIndex(v => v >= d));
-  return points[i - 1].clone().lerp(points[i], (d - ds[i - 1]) / (ds[i] - ds[i - 1]));
+const lift = 0.008, ribbon = buildFlood(THREE, points.map(p => p.clone().add(new THREE.Vector3(0, lift, 0))), 1.2, (x, z) => terrainHeight(x, z) + lift); ribbon.children[0].material.uniforms.uNormalMap.value = waterNormal; ribbon.children[0].material.uniforms.uFoamMap.value = foamMap; scene.add(ribbon);
+function pathAt(distance, out = new THREE.Vector3()) {
+  const ds = flood.path.d_km, d = THREE.MathUtils.clamp(distance, ds[0], ds.at(-1));
+  let i = 1; while (i < ds.length - 1 && ds[i] < d) i++;
+  return out.copy(points[i - 1]).lerp(points[i], (d - ds[i - 1]) / (ds[i] - ds[i - 1]));
 }
 const places = [...placesData.places].sort((a, b) => a.km - b.km);
 const ICONS = ['dam', 'bridge', 'house', 'people', 'road', 'camp', 'plant', 'field', 'water'];
-const factFor = p => { const f = site.facts?.[p.name]; if (f) return f; return { icon: 'water', headline: `${Math.round(p.peak_depth_m)} m of water`, detail: `Modelled channel depth at ${p.name}, ${p.arrival_min == null ? '—' : Math.round(p.arrival_min)} min after the breach.`, tag: 'Model', source: 'Tsho 1-D flood model' }; };
+const factFor = p => { const f = site.facts?.[p.name]; if (f) return f; return { icon: 'water', num: `${Math.round(p.peak_depth_m)} m`, unit: 'deep water', headline: `${Math.round(p.peak_depth_m)} m of water`, detail: `Modelled channel depth at ${p.name}, ${p.arrival_min == null ? '—' : Math.round(p.arrival_min)} min after the breach.`, tag: 'Model', source: 'Tsho 1-D flood model' }; };
 const labels = places.map(place => {
   const point = pathAt(place.km), element = document.createElement('div'); element.className = 'pin';
   element.innerHTML = '<div class="fact" aria-hidden="true"><figure class="fphoto" hidden><img class="fp" alt=""><figcaption></figcaption></figure><div class="frow"><img class="fi" alt="" width="44" height="44"><div><span class="ft"></span><b class="fh"></b><p class="fd"></p><small class="fs"></small></div></div></div><b class="lab"></b><i></i><u></u>'; $('#station-labels').append(element);
@@ -137,7 +158,7 @@ function fillImpact(p) {
   const box = $('#impact'); if (!p) { box.hidden = true; impactCursor = null; return; }
   const l = labels.find(x => x.place === p), f = factFor(p); const ph = l.photo ?? (l.photo = photoFor(p) ?? false), fig = box.querySelector('.ip');
   if (ph) { ph.used = true; fig.hidden = false; fig.querySelector('img').src = `assets/photos/${ph.file}`; fig.querySelector('figcaption').textContent = `${ph.caption} · ${ph.author}, ${ph.licence}`; } else fig.hidden = true;
-  $('#im-place').textContent = `${p.name} · flood at ${p.arrival_min == null ? '—' : Math.round(p.arrival_min)} min`; $('#im-title').textContent = f.headline; $('#im-fact').textContent = f.detail;
+  $('#im-place').textContent = `${p.name} · flood at ${p.arrival_min == null ? '—' : Math.round(p.arrival_min)} min`; $('#im-num').textContent = f.num ?? ''; $('#im-unit').textContent = f.unit ?? f.headline ?? ''; $('#im-fact').textContent = f.detail;
   box.hidden = false; box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
 }
 function fillFact(l) {
@@ -150,31 +171,37 @@ const bounds = new THREE.Box3().setFromPoints(points), center = bounds.getCenter
 
 // ---------- camera presets ----------
 const lakeTarget = lake.clone().add(new THREE.Vector3(0.6, 0.2, -0.8)), lakeOffset = new THREE.Vector3(-3, 4.4, 5.4).add(lake).sub(lakeTarget);
+const viewPosition = new THREE.Vector3(), viewTarget = new THREE.Vector3(), viewDirection = new THREE.Vector3(), viewBack = new THREE.Vector3(), viewOffset = new THREE.Vector3(), viewFlat = new THREE.Vector3(), upAxis = new THREE.Vector3(0, 1, 0);
+const view = { position: viewPosition, target: viewTarget, fov: 50 };
+const valleySize = bounds.getSize(new THREE.Vector3());
 function valleyPosition() {
-  const size = bounds.getSize(new THREE.Vector3()), distance = Math.max(size.z, size.x / camera.aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(25))) * 1.25;
-  return center.clone().add(new THREE.Vector3(0, distance, distance * 0.32));
+  const distance = Math.max(valleySize.z, valleySize.x / camera.aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(25))) * 1.25;
+  return viewPosition.copy(center).add(viewOffset.set(0, distance, distance * 0.32));
 }
 const selBox = $('#selection'); let selected = null;
 let preset = 'lake', focus = null, minute = 0, watching = false, dir = null, sample = sampleFlood(flood, 0), chaseCache = null, spin = 0;
 camera.position.copy(lakeTarget).add(lakeOffset); target.copy(lakeTarget);
 function villageView(l) {   // same bearing as the follow shot, closer; lifted until no ridge sits between lens and village
-  const f = followView(), off = f.position.clone().sub(f.target), flat = Math.hypot(off.x, off.z) || 1, k = Math.min(1, 1.1 / flat);
-  const target = l.point.clone().add(new THREE.Vector3(0, 0.03, 0)), position = l.point.clone().addScaledVector(off, k).add(new THREE.Vector3(0, 0.2, 0));
+  const f = followView(), off = viewOffset.copy(f.position).sub(f.target), flat = Math.hypot(off.x, off.z) || 1, k = Math.min(1, 1.1 / flat);
+  const target = viewTarget.copy(l.point), position = viewPosition.copy(l.point).addScaledVector(off, k); target.y += 0.03; position.y += 0.2;
+  viewFlat.copy(off).setY(0).normalize();
   for (let tries = 0; tries < 14; tries++) {
     let blocked = false;
     for (let s = 1; s <= 14; s++) { const u = s / 15, x = position.x + (target.x - position.x) * u, z = position.z + (target.z - position.z) * u, y = position.y + (target.y - position.y) * u; if (terrainHeight(x, z) + 0.06 > y) { blocked = true; break; } }
-    if (!blocked) break; position.y += 0.35; position.addScaledVector(off.clone().setY(0).normalize(), 0.12);
+    if (!blocked) break; position.y += 0.35; position.addScaledVector(viewFlat, 0.12);
   }
-  return { position, target, fov: 44 };
+  view.fov = 44; return view;
 }
-function topView() {   // straight down over the reach with villages, framed to fit
+let topCache = null;
+function topView() {
+  if (topCache) return topCache;   // straight down over the reach with villages, framed to fit
   const pts = places.map(p => pathAt(p.km)), box = new THREE.Box3().setFromPoints(pts), c = box.getCenter(new THREE.Vector3()), ext = Math.max(box.max.x - box.min.x, box.max.z - box.min.z, 3) * 1.25, fov = 40;
-  return { position: new THREE.Vector3(c.x, c.y + ext / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2))), c.z + 0.001), target: c, fov };
+  return (topCache = { position: new THREE.Vector3(c.x, c.y + ext / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2))), c.z + 0.001), target: c, fov });
 }
 function followView() {   // high oblique look-down at the front: gorge walls cannot hide the ribbon
-  const end = flood.path.d_km.at(-1), d = Math.min(Math.max(sample.distance, 0.5), end), p = pathAt(d), dir = pathAt(Math.min(d + 1.5, end)).sub(pathAt(Math.max(d - 1.5, 0))).setY(0).normalize();
-  const position = p.clone().addScaledVector(dir, -4).add(new THREE.Vector3(0, 5.5, 0)); position.y = Math.max(position.y, terrainHeight(position.x, position.z) + 2);
-  return { position, target: p.clone().addScaledVector(dir, 1.5), fov: 52 };
+  const end = flood.path.d_km.at(-1), d = Math.min(Math.max(sample.distance, 0.5), end), p = pathAt(d, viewTarget), dir = pathAt(Math.min(d + 1.5, end), viewDirection).sub(pathAt(Math.max(d - 1.5, 0), viewBack)).setY(0).normalize();
+  const position = viewPosition.copy(p).addScaledVector(dir, -4); position.y += 5.5; position.y = Math.max(position.y, terrainHeight(position.x, position.z) + 2);
+  viewTarget.addScaledVector(dir, 1.5); view.fov = 52; return view;
 }
 const camButtons = $$('[data-camera]');
 function setPreset(name) { preset = name; focus = null; camButtons.forEach(b => b.setAttribute('aria-checked', String(b.dataset.camera === name))); }
@@ -193,9 +220,15 @@ slider.addEventListener('input', () => { setWatching(false); minute = Number(sli
 slider.addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); setWatching(false); minute = THREE.MathUtils.clamp(minute + (['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : -1) * (e.shiftKey ? 10 : 1), 0, Number(slider.max)); updateFlood(); });
 function drawTicks() { $('#ticks').replaceChildren(...places.filter(p => p.arrival_min != null).map(p => { const i = document.createElement('i'); i.style.left = `${Math.min(100, (p.arrival_min / Number(slider.max)) * 100)}%`; return i; })); }
 const announced = new Set(), fmtArrival = v => v == null ? '—' : `${Math.round(v)}`;
-let lastClock = '';
+let lastClock = '', sampledMinute = NaN, sampledFrames = null, lastUISecond = -1;
 function updateFlood() {
-  sample = sampleFlood(flood, minute); ribbon.userData.setDepths(sample.h, VE / 1000); ribbon.userData.setFront(ribbon.userData.frontAtCell(sample.front)); slider.value = minute;
+  if (sampledMinute === minute && sampledFrames === flood.frames) return;
+  const changedFrames = sampledFrames !== flood.frames;
+  sampledMinute = minute; sampledFrames = flood.frames;
+  sampleFlood(flood, minute, sample); ribbon.userData.setDepths(sample.h, VE / 1000, changedFrames ? NaN : minute); ribbon.userData.setFront(ribbon.userData.frontAtCell(sample.frontF)); slider.value = minute;
+  const uiSecond = Math.floor(minute * 10);
+  if (!changedFrames && uiSecond === lastUISecond) return;
+  lastUISecond = uiSecond;
   let hit = 0;
   for (const l of labels) {
     const reached = l.place.arrival_min != null && minute >= l.place.arrival_min && sample.distance >= l.place.km - 0.01; if (reached) hit++;
@@ -245,7 +278,7 @@ $('#csv').addEventListener('click', () => {
   for (const p of places) lines.push([p.name, p.km, p.ground_m, p.arrival_min ?? '', p.peak_depth_m, p.arrival_min == null ? '' : Math.round(p.arrival_min - alertIn.value - evacIn.value)].join(','));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' })); a.download = `tsho-${SITE}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
-$('#vol-out').textContent = `${base.V_w_Mm3} Mm³`; $('#rough-out').textContent = base.n.toFixed(3); plan();
+$('#vol-out').textContent = `${base.V_w_Mm3} Mm³`; $('#rough-out').textContent = base.n.toFixed(3); $('#cv-out').textContent = `${Math.round(base.Cv * 100)} %`; $('#th-out').textContent = `${Number(base.T_h).toFixed(1)} h`; $('#ws-out').textContent = `×${Number(base.wscale).toFixed(2)}`; plan();
 
 // ---------- record, blind test ----------
 const cmp = site.compare.filter(c => c.metric !== 'inflow_Mm3');
@@ -351,7 +384,7 @@ const lack = () => places.filter(p => p.arrival_min != null && p.arrival_min - N
 const ANIM = {
   collect: '<svg viewBox="0 0 120 44"><path d="M4 38C30 4 90 4 116 38" class="orb"/><circle r="4" class="dot"><animateMotion dur="2.4s" repeatCount="indefinite" path="M4 38C30 4 90 4 116 38"/></circle><path d="M60 8V40" class="beam"/></svg>',
   measure: '<svg viewBox="0 0 120 44"><rect x="10" y="8" width="34" height="28" rx="3" class="fr"/><rect x="70" y="8" width="34" height="28" rx="3" class="fr mv"/><path d="M44 22h26" class="beam"/></svg>',
-  forecast: '<svg viewBox="0 0 120 44"><path d="M4 38H116" class="ax"/><path d="M4 36C40 36 70 34 90 24S110 8 116 6" class="curve"/><path d="M4 14H116" class="thr"/></svg>',
+  forecast: '<svg viewBox="0 0 120 44"><path d="M6 38H116M6 4V38" class="ax"/><path d="M10 8 L86 31" class="curve"/><g class="fd"><circle cx="10" cy="8" r="1.6" class="dot"/><circle cx="24" cy="13" r="1.6" class="dot"/><circle cx="38" cy="17" r="1.6" class="dot"/><circle cx="52" cy="21" r="1.6" class="dot"/><circle cx="66" cy="25" r="1.6" class="dot"/><circle cx="80" cy="29" r="1.6" class="dot"/></g><path d="M86 31 L109 38" class="thr"/><path d="M109 34V42" class="fr"/></svg>',
   simulate: '<svg viewBox="0 0 120 44"><g class="fanl"><path d="M4 38C30 38 36 8 60 8S96 38 116 38"/><path d="M4 38C30 38 40 14 64 14S100 38 116 38"/><path d="M4 38C30 38 32 4 56 4S92 38 116 38"/><path d="M4 38C30 38 44 18 68 18S104 38 116 38"/></g></svg>',
   plan: '<svg viewBox="0 0 120 44"><rect x="6" y="30" width="16" height="8" class="bar b1"/><rect x="30" y="22" width="16" height="16" class="bar b2"/><rect x="54" y="14" width="16" height="24" class="bar b3"/><rect x="78" y="6" width="16" height="32" class="bar b4"/></svg>',
 };
@@ -375,32 +408,32 @@ function runStage(i) {
 }
 const photo = (place, fallback) => credits.find(c => c.place === place) ?? credits.find(c => c.place === fallback);
 const SLIDES = [
-  { stage: 0, title: 'Collect: free satellite data, every pass', cam: () => { preset = SAT_ON ? 'sat' : 'lake'; },
+  { stage: 0, title: 'Collect the data', cam: () => { preset = SAT_ON ? 'sat' : 'lake'; },
     media: () => ({ src: 'assets/photos/s2-pair.jpg', cap: 'Sentinel-2, South Lhonak: Dec 2017 and Oct 2019. Contains modified Copernicus Sentinel data.' }),
-    list: ['Sentinel-1 radar: 406 scenes, 2016 to 2023. Sees through cloud and at night.', 'Sentinel-2 optical: 114 clear scenes at 10 m per pixel.', 'Copernicus GLO-30: 30 m terrain heights for the whole valley.', 'ERA5 air temperature drives melt in the failure model.', 'All free and global, so the same pipeline runs at any lake.'] },
-  { stage: 1, title: 'Measure: is the moraine moving?', cam: () => { preset = 'lakeclose'; },
+    list: ["We download free satellite data for the lake and the valley below it. Sentinel-1 is a radar satellite: it sends out microwaves and records the echo, so it sees through cloud and at night. We use 406 of its scenes from 2016 to 2023.", "Sentinel-2 takes ordinary photos at 10 m per pixel, and we keep 114 clear ones. Copernicus GLO-30 gives the height of the ground every 30 m. That height map is the valley the flood runs down.", "ERA5 is a global weather record. Its air temperature tells the model how fast ice is melting. Every source is free and covers the whole planet, so the same pipeline runs at any lake."] },
+  { stage: 1, title: 'Measure ground motion', cam: () => { preset = 'lakeclose'; },
     media: () => ({ src: 'assets/photos/s2-pair.jpg', cap: 'Two dates of the same moraine. Offset tracking compares them patch by patch.' }),
-    list: ['Pair two optical images taken months apart.', 'Cross-correlate small windows to find how far each patch shifted.', 'Stable rock nearby sets the noise floor: 0.3 to 0.4 m.', 'Motion above that floor is the warning sign.', 'Radar interferometry is the backup channel (not built yet).'] },
-  { stage: 2, title: 'Forecast: will it fail, and when?', cam: () => { preset = 'lake'; },
+    list: ["A moraine is the wall of rock and ice that holds the lake back. Before it fails, it starts to creep. We compare two photos taken months apart to see whether it moved.", "The method is called offset tracking. We cut the first image into small windows and slide each one over the second image until it matches best. The shift that gives the best match is how far that patch of ground moved.", "Bedrock nearby should not move, so its apparent motion sets the noise floor: 0.3 to 0.4 m. Anything smaller could be error. Motion above it is the warning sign. Radar interferometry, which can see millimetres, is the planned backup and is not built yet."] },
+  { stage: 2, title: 'Forecast the failure', cam: () => { preset = 'lake'; },
     media: () => ({ svg: ANIM.forecast, cap: 'Inverse velocity falls toward zero as failure nears.' }),
-    list: ['Inverse-velocity law: as failure nears, 1 / velocity drops toward zero.', 'A particle filter tracks thousands of possible failure dates at once.', 'Student-t noise stops one bad image from swinging the forecast.', 'Blind test: data to 2021 only, then 44 monthly forecasts.', 'Result: 0 false alarms. The 2023 failure was not flagged.'] },
-  { stage: 3, title: 'Simulate: where does the water go?', cam: () => { if (ensGroup) preset = 'top'; else runEnsemble(); },
+    list: ["Slopes that are about to fail speed up in a known pattern. Plot 1 divided by velocity against time and the line heads toward zero. Where it reaches zero is the likely failure date. This is the inverse-velocity method.", "A particle filter keeps thousands of guesses for the failure date and reweights them each month as new measurements arrive. It assumes Student-t noise, so one bad image cannot swing the whole forecast.", "We tested it blind: data up to 2021 only, then 44 monthly forecasts. It raised 0 false alarms. It did not flag the 2023 failure, because the moraine moved less than the noise floor. That gap is why the next two stages plan for the flood itself."] },
+  { stage: 3, title: 'Simulate the flood', cam: () => { if (ensGroup) preset = 'top'; else runEnsemble(); },
     media: () => { const c = photo(SITE === 'dig-tsho' ? 'Khumbu' : 'Sikkim'); return c ? { src: `assets/photos/${c.file}`, cap: `${c.caption} · ${c.author}, ${c.licence}` } : { svg: ANIM.simulate, cap: '' }; },
-    list: ['1-D diffusive-wave routing down the real river path.', 'Manning friction and debris bulking set speed and depth.', '30 runs vary volume, roughness and debris.', 'Each run is scored against recorded flow and arrival times.', 'The best fit (dark blue, top view) drives the map.'] },
-  { stage: 4, title: 'Plan: who has time to leave?', cam: () => { clearEnsemble(); setPreset('valley'); },
+    list: ["Next we work out where the water goes and how fast. The model follows the real river path downhill from the lake and splits it into short sections.", "In each section it solves the diffusive-wave equation, a simplified form of the equations for flowing water. Manning roughness sets how much the riverbed slows the water. Debris bulking adds the mud and rock the flood picks up, which raises its volume.", "We run it 30 times with different lake volumes, roughness and debris. Each run is scored against recorded flows and arrival times. The best fit, shown in dark blue from above, drives the map."] },
+  { stage: 4, title: 'Plan the evacuation', cam: () => { clearEnsemble(); setPreset('valley'); },
     media: () => { const c = photo(places[0].name, SITE === 'dig-tsho' ? 'Khumbu' : 'Sikkim'); return c ? { src: `assets/photos/${c.file}`, cap: `${c.caption} · ${c.author}, ${c.licence}` } : { svg: ANIM.plan, cap: '' }; },
-    list: ['Each village: flood arrival minus alert delay minus time to move.', 'Engineers set the delays; every number updates live.', `Now: ${lack()} of ${places.length} villages are short of time.`, 'Export the table as CSV for an evacuation plan.', 'Planning support, not a live warning system.'] },
+    list: ["For each village the tool takes the flood's arrival time and subtracts two delays: how long it takes to raise the alert, and how long people need to reach high ground. What is left is the spare time.", `Engineers set both delays with the sliders, and every number updates live. Right now ${lack()} of ${places.length} villages are short of time.`, "The table exports as a CSV file for an evacuation plan. This is a planning tool, not a live warning system."] },
 ];
 let slideAt = -1;
 const slidesEl = $('#slides');
 $('#sl-dots').replaceChildren(...SLIDES.map((_, i) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', `Stage ${i + 1}`); d.addEventListener('click', () => showSlide(i)); return d; }));
 function showSlide(i) {
   i = Math.max(0, Math.min(SLIDES.length - 1, i)); slideAt = i; const s = SLIDES[i];
-  if (s.stage === 4) s.list[2] = `Now: ${lack()} of ${places.length} villages are short of time.`;
+  if (s.stage === 4) s.list[1] = `Engineers set both delays with the sliders, and every number updates live. Right now ${lack()} of ${places.length} villages are short of time.`;
   closePanel(); satOpen(false); setWatching(false); selected = null; renderSelection(); slidesEl.hidden = false;
   slidesEl.classList.remove('swap'); void slidesEl.offsetWidth; slidesEl.classList.add('swap');
   $('#sl-n').textContent = `${i + 1} / ${SLIDES.length}`; $('#sl-title').textContent = s.title;
-  $('#sl-list').replaceChildren(...s.list.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  $('#sl-list').replaceChildren(...s.list.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
   const md = s.media(), fig = slidesEl.querySelector('.sm'); fig.querySelector('.svgm')?.remove();
   if (md.src) { $('#sl-img').hidden = false; $('#sl-img').src = md.src; } else { $('#sl-img').hidden = true; const d = document.createElement('div'); d.className = 'svgm pa'; d.innerHTML = md.svg; fig.prepend(d); }
   $('#sl-cap').textContent = md.src && !md.src.includes('s2-pair') ? '' : md.cap; $('#sl-cap').hidden = !$('#sl-cap').textContent;
@@ -460,27 +493,44 @@ addEventListener('resize', () => { resize(); layout(); }); resize(); layout(); d
 window.__camInfo = () => ({ preset, frontKm: sample.distance, minute, visibleWetFraction: visibleWetFraction(camera, [overview, crop], wetPoints(ribbon, sample)) });
 window.__setMinute = m => { setWatching(false); minute = m; updateFlood(); }; window.__site = SITE; window.__sat = () => ({ vis: sat.visible, hidden: satPin.hidden, pos: sat.position.toArray(), preset, on: SAT_ON, left: satPin.style.left, top: satPin.style.top });
 updateFlood(); window.__ready = true; requestAnimationFrame(() => document.body.classList.remove('loading'));
-const startAt = performance.now(); let previous = null, slow = 1 / 60, frameN = 0, glassRects = [], shownAct = null, satAngle = 0;
+const startAt = performance.now(); let previous = null, slowFor = 0, fastFor = 0, frameN = 0, shownAct = null, satAngle = 0;
+const depthAtPlace = p => sample.h[p.cell] ?? 0;
+const projected = new THREE.Vector3(), sortedLabels = labels.slice(), taken = [];
+const glassElements = $$('.glass'), glassRects = glassElements.map(() => ({ left: 0, top: 0, right: 0, bottom: 0, visible: false }));
+const labelOrder = (p, q) => (q.place === shownAct) - (p.place === shownAct) || camera.position.distanceToSquared(p.point) - camera.position.distanceToSquared(q.point);
+for (const l of labels) { l.box = new Float64Array(4); l.x = l.y = NaN; }
+let satX = NaN, satY = NaN;
+// Precompute static framing outside the animation loop.
+topView();
 renderer.setAnimationLoop(ms => {
   const raw = previous === null ? 0 : (ms - previous) / 1000, dt = Math.min(raw, 0.1); previous = ms;
   if (watching) { minute = Math.min(Number(slider.max), minute + dt * dir.rate(minute)); if (minute >= Number(slider.max)) { minute = Number(slider.max); setWatching(false); } updateFlood(); }
-  const act = watching ? dir.active(minute) : null; if (act !== shownAct) { shownAct = act; labels.forEach(l => l.element.classList.toggle('active', l.place === act)); fillImpact(act); }
-  slow = slow * 0.9 + dt * 0.1;   // keep the frame rate above 24 fps: drop render resolution when frames run long
-  if (slow > 1 / 26 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); slow = 1 / 40; }
-  const t = reducedMotion.matches ? 0 : ms / 1000;
-  sat.userData.update?.(t); ribbon.userData.update(t); rippleTime.value = t; villages.update(p => sample.h[p.cell] ?? 0, t, dt, minute);
-  revealUniform.value = reducedMotion.matches ? 1000 : Math.min(1000, Math.max(0, (ms - startAt - 300) / 1800) ** 2 * 260);
-  let dest = null;
-  if (preset === 'lake') { if (!reducedMotion.matches) spin += dt * 0.07; dest = { position: lakeTarget.clone().add(lakeOffset.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spin)), target: lakeTarget }; }
-  else if (preset === 'valley') dest = { position: valleyPosition(), target: center };
-  else if (preset === 'follow') dest = followView();
-  else if (preset === 'lakeclose') dest = { position: lakeTarget.clone().add(lakeOffset.clone().multiplyScalar(0.5)), target: lakeTarget, fov: 42 };
-  else if (preset === 'sat') dest = { position: sat.position.clone().add(new THREE.Vector3(1.5, 0.85, 1.5)), target: sat.position.clone().add(new THREE.Vector3(0.25, 0, -0.25)), fov: 40 };
-  else if (preset === 'top') dest = topView();
-  else if ((preset === 'focus' && focus) || preset === 'watch') {
-    const act = preset === 'watch' ? dir.active(minute) : null, l = act ? labels.find(x => x.place === act) : preset === 'focus' ? labels.find(x => x.point === focus) : null;
-    dest = l ? villageView(l) : preset === 'watch' ? followView() : { position: focus.clone().add(new THREE.Vector3(-1.4, 1.1, 1.4)), target: focus };
+  const act = watching ? dir.active(minute) : null; if (act !== shownAct) { shownAct = act; for (const l of labels) l.element.classList.toggle('active', l.place === act); fillImpact(act); }
+  slowFor = raw > 0.020 && raw < 0.25 ? slowFor + raw : 0;
+  fastFor = raw > 0 && raw < 0.018 ? fastFor + raw : 0;
+  if ((slowFor >= 1 && dpr > Math.min(1, maxDpr)) || (fastFor >= 4 && dpr < maxDpr)) {
+    dpr = THREE.MathUtils.clamp(dpr + (slowFor >= 1 ? -0.25 : 0.25), Math.min(1, maxDpr), maxDpr);
+    renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
+    slowFor = fastFor = 0;
   }
+  const t = reducedMotion.matches ? 0 : ms / 1000;
+  sat.userData.update?.(t); ribbon.userData.update(t); rippleTime.value = t; villages.update(depthAtPlace, t, dt, minute);
+  revealUniform.value = reducedMotion.matches ? 1000 : Math.min(1000, Math.max(0, (ms - startAt - 300) / 1800) ** 2 * 260);
+  let dest = view; view.fov = 50;
+  if (preset === 'lake') { if (!reducedMotion.matches) spin += dt * 0.07; viewPosition.copy(lakeOffset).applyAxisAngle(upAxis, spin).add(lakeTarget); viewTarget.copy(lakeTarget); }
+  else if (preset === 'valley') { valleyPosition(); viewTarget.copy(center); }
+  else if (preset === 'follow') dest = followView();
+  else if (preset === 'lakeclose') { viewPosition.copy(lakeOffset).multiplyScalar(0.5).add(lakeTarget); viewTarget.copy(lakeTarget); view.fov = 42; }
+  else if (preset === 'sat') { viewPosition.copy(sat.position).add(viewOffset.set(1.5, 0.85, 1.5)); viewTarget.copy(sat.position).add(viewOffset.set(0.25, 0, -0.25)); view.fov = 40; }
+  else if (preset === 'top') dest = topCache;
+  else if ((preset === 'focus' && focus) || preset === 'watch') {
+    const active = preset === 'watch' ? dir.active(minute) : null;
+    let label = null;
+    for (const l of labels) if (active ? l.place === active : preset === 'focus' && l.point === focus) { label = l; break; }
+    if (label) dest = villageView(label);
+    else if (preset === 'watch') dest = followView();
+    else { viewPosition.copy(focus).add(viewOffset.set(-1.4, 1.1, 1.4)); viewTarget.copy(focus); }
+  } else dest = null;
   if (dest) {
     const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-Math.min(raw, 0.5) * 1.5);
     camera.fov = THREE.MathUtils.lerp(camera.fov, dest.fov ?? 50, ease); camera.updateProjectionMatrix();
@@ -489,22 +539,46 @@ renderer.setAnimationLoop(ms => {
   camera.position.y = Math.max(camera.position.y, terrainHeight(camera.position.x, camera.position.z) + 0.3); controls.update();
   const want = innerWidth > 900 ? (96 + (!slidesEl.hidden ? 572 : panelW ? panelW + 12 : 0)) / 2 : 0; viewShift += (want - viewShift) * (reducedMotion.matches ? 1 : Math.min(1, raw * 6));
   if (Math.abs(viewShift) > 0.5) camera.setViewOffset(innerWidth, innerHeight, -viewShift, 0, innerWidth, innerHeight); else camera.clearViewOffset();
-  if (++frameN % 8 === 1) glassRects = $$('.glass:not(.closed)').map(g => g.getBoundingClientRect()).filter(r => r.width > 0 && r.bottom > 0 && r.top < innerHeight);
-  const taken = [], hits = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
-  for (const l of [...labels].sort((p, q) => (q.place === shownAct) - (p.place === shownAct) || camera.position.distanceToSquared(p.point) - camera.position.distanceToSquared(q.point))) {
-    const isAct = l.place === shownAct;
-    const s = l.point.clone().project(camera), x = (s.x + 1) * innerWidth / 2, y = (1 - s.y) * innerHeight / 2;
-    if (!l.w) l.w = l.label.offsetWidth || 120;
-    const box = isAct ? [x - 170, y - 230, x + 170, y + 8] : [x - l.w / 2, y - 56, x + l.w / 2, y + 8];
-    const hide = s.z < -1 || s.z > 1 || x < 12 || x > innerWidth - 12 || y < 70 || y > innerHeight - 8 || (!isAct && (taken.some(r => hits(r, box)) || glassRects.some(r => hits([r.left, r.top, r.right, r.bottom], box))));
-    l.element.hidden = hide; l.element.style.left = `${x}px`; l.element.style.top = `${y}px`; if (!hide) taken.push(box);
+  // Read layout first, then project/collide, then batch style writes.
+  if (++frameN % 8 === 1) for (let i = 0; i < glassElements.length; i++) {
+    const r = glassElements[i].getBoundingClientRect(), box = glassRects[i];
+    box.left = r.left; box.top = r.top; box.right = r.right; box.bottom = r.bottom;
+    box.visible = !glassElements[i].classList.contains('closed') && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+  }
+  for (const l of labels) if (!l.w) l.w = l.label.offsetWidth || 120;
+  taken.length = 0; sortedLabels.sort(labelOrder);
+  for (const l of sortedLabels) {
+    const isAct = l.place === shownAct, s = projected.copy(l.point).project(camera);
+    const x = Math.round((s.x + 1) * innerWidth / 2), y = Math.round((1 - s.y) * innerHeight / 2), box = l.box;
+    let hide = s.z < -1 || s.z > 1 || x < 12 || x > innerWidth - 12 || y < 70 || y > innerHeight - 8;
+    if (!hide) {
+      box[0] = x - (isAct ? 170 : l.w / 2); box[1] = y - (isAct ? 230 : 56);
+      box[2] = x + (isAct ? 170 : l.w / 2); box[3] = y + 8;
+      if (!isAct) {
+        for (const r of taken) if (r[0] < box[2] && r[2] > box[0] && r[1] < box[3] && r[3] > box[1]) { hide = true; break; }
+        if (!hide) for (const r of glassRects) if (r.visible && r.left < box[2] && r.right > box[0] && r.top < box[3] && r.bottom > box[1]) { hide = true; break; }
+      }
+    }
+    l.hide = hide; l.nextX = x; l.nextY = y;
+    if (!hide) taken.push(box);
+  }
+  for (const l of labels) {
+    if (l.element.hidden !== l.hide) l.element.hidden = l.hide;
+    if (!l.hide && (l.x !== l.nextX || l.y !== l.nextY)) {
+      l.x = l.nextX; l.y = l.nextY;
+      l.element.style.transform = `translate3d(${l.x}px,${l.y}px,0) translate(-50%,-100%)`;
+    }
   }
   if (SAT_ON) {
     satAngle += dt * 0.14; const R = 2.7;
     sat.position.set(lake.x + Math.cos(satAngle) * R, Y(LZ) + 1.9 + Math.sin(satAngle * 2) * 0.12, lake.z + Math.sin(satAngle) * R); sat.rotation.y = -satAngle + Math.PI; sat.rotation.z = Math.sin(satAngle * 3) * 0.06;
     sat.visible = !watching && preset !== 'follow' && preset !== 'focus' && preset !== 'top';
-    const s = sat.position.clone().project(camera), sx = (s.x + 1) * innerWidth / 2, sy = (1 - s.y) * innerHeight / 2, behind = s.z > 1 || s.z < -1 || sx < 20 || sx > innerWidth - 20 || sy < 70 || sy > innerHeight - 90;
-    satPin.hidden = !sat.visible || !satCard.hidden || behind || glassRects.some(r => sx > r.left - 20 && sx < r.right + 20 && sy > r.top - 20 && sy < r.bottom + 20); satPin.style.left = `${sx}px`; satPin.style.top = `${sy - 34}px`;
+    const s = projected.copy(sat.position).project(camera), sx = Math.round((s.x + 1) * innerWidth / 2), sy = Math.round((1 - s.y) * innerHeight / 2), behind = s.z > 1 || s.z < -1 || sx < 20 || sx > innerWidth - 20 || sy < 70 || sy > innerHeight - 90;
+    let hide = !sat.visible || !satCard.hidden || behind;
+    if (!hide) for (const r of glassRects) if (r.visible && sx > r.left - 20 && sx < r.right + 20 && sy > r.top - 20 && sy < r.bottom + 20) { hide = true; break; }
+    if (satPin.hidden !== hide) satPin.hidden = hide;
+    if (!hide && (satX !== sx || satY !== sy)) { satX = sx; satY = sy; satPin.style.transform = `translate3d(${sx}px,${sy - 34}px,0) translate(-50%,-100%)`; }
+
   }
   renderer.render(scene, camera);
 });

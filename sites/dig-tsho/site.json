@@ -189,43 +189,55 @@
    "icon": "plant",
    "tag": "Infrastructure",
    "headline": "Hydro plant destroyed",
-   "detail": "A nearly finished plant, 11 km down, was wiped out.",
-   "source": "Bajracharya & Mool 2009"
+   "detail": "It was nearly finished, 11 km below the lake.",
+   "source": "Bajracharya & Mool 2009",
+   "num": "1",
+   "unit": "hydro plant destroyed"
   },
   "Namche Bazar": {
    "icon": "plant",
    "tag": "Infrastructure",
    "headline": "$1.5 million plant lost",
    "detail": "On a market day, more people could have died.",
-   "source": "World Bank / ICIMOD; Nepali Times"
+   "source": "World Bank / ICIMOD; Nepali Times",
+   "num": "$1.5 M",
+   "unit": "plant lost"
   },
   "Jorsale": {
    "icon": "bridge",
    "tag": "Infrastructure",
    "headline": "Bridge fell after the surge",
-   "detail": "It stood until 30 to 90 minutes after the first wave.",
-   "source": "Bajracharya & Mool 2009"
+   "detail": "It stood until well after the first surge passed.",
+   "source": "Bajracharya & Mool 2009",
+   "num": "30–90",
+   "unit": "minutes, then the bridge fell"
   },
   "Phakding": {
    "icon": "house",
    "tag": "Homes",
    "headline": "Farm and house washed away",
-   "detail": "A family of four survived on a ledge.",
-   "source": "Nepali Times"
+   "detail": "A family watched their house and farm wash away below them.",
+   "source": "Nepali Times",
+   "num": "4",
+   "unit": "survived on a ledge"
   },
   "Jubing": {
    "icon": "bridge",
    "tag": "Reach",
    "headline": "14 bridges lost",
-   "detail": "Jubing's went 90 minutes after the first wave.",
-   "source": "World Bank / ICIMOD; Bajracharya & Mool"
+   "detail": "Jubing's bridge, 40 km down, washed out.",
+   "source": "World Bank / ICIMOD; Bajracharya & Mool",
+   "num": "90",
+   "unit": "minutes after the first wave"
   },
   "Monjo": {
    "icon": "bridge",
    "tag": "Impact",
    "headline": "14 bridges destroyed",
-   "detail": "Along the valley below the lake.",
-   "source": "Bajracharya & Mool 2009"
+   "detail": "Lost between Mingbo and Jubing, the reach that runs past Monjo.",
+   "source": "Bajracharya & Mool 2009",
+   "num": "14",
+   "unit": "bridges destroyed"
   }
  }
 }

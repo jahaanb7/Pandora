@@ -155,36 +155,46 @@
    "icon": "people",
    "tag": "Cut off",
    "headline": "523 tourists stranded",
-   "detail": "Highway cut. Two of them died.",
-   "source": "Telangana Today, 10 Oct 2023"
+   "detail": "Among 523 tourists stranded when the highway to Lachen was cut.",
+   "source": "Telangana Today, 10 Oct 2023",
+   "num": "2",
+   "unit": "died"
   },
   "Chungthang": {
    "icon": "dam",
    "tag": "Infrastructure",
    "headline": "1,200 MW dam destroyed",
-   "detail": "Flow peaked at 5,340 m³/s, 6 minutes after arrival.",
-   "source": "Sattar et al., Science 2025"
+   "detail": "Teesta III was wrecked. Flow peaked at 5,340 m³/s within 6 minutes.",
+   "source": "Sattar et al., Science 2025",
+   "num": "1,200 MW",
+   "unit": "dam destroyed"
   },
   "Mangan": {
    "icon": "bridge",
    "tag": "Infrastructure",
    "headline": "8 bridges lost",
-   "detail": "Eight of the 13 bridges lost by 6 Oct were in this district.",
-   "source": "Sphere India, 6 Oct 2023"
+   "detail": "In Mangan district alone, by 6 October.",
+   "source": "Sphere India, 6 Oct 2023",
+   "num": "8",
+   "unit": "bridges lost"
   },
   "Dikchu": {
    "icon": "plant",
    "tag": "Impact",
    "headline": "Rs 1,076 crore lost",
-   "detail": "Teesta V power plant shut down.",
-   "source": "NHPC filing via Outlook Business"
+   "detail": "The Teesta V power plant shut down. Two houses washed away.",
+   "source": "NHPC filing via Outlook Business",
+   "num": "Rs 1,076 cr",
+   "unit": "lost"
   },
   "Singhik": {
    "icon": "people",
    "tag": "Impact",
    "headline": "55 dead, 74 missing",
-   "detail": "Across Sikkim, by the final survey.",
-   "source": "Sattar et al., Science 2025"
+   "detail": "Across Sikkim, with 74 more still missing.",
+   "source": "Sattar et al., Science 2025",
+   "num": "55",
+   "unit": "died"
   }
  }
 }

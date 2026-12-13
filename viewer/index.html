@@ -82,15 +82,16 @@
 <span id="discharge" class="sr-only"></span>
 <button id="satpin" class="satpin" type="button" aria-label="About the satellites" hidden><img src="assets/icons/satellite.svg" alt="" width="22" height="22"></button>
 <section id="slides" class="slides glass" hidden aria-label="Pipeline walkthrough" aria-roledescription="carousel">
+  <button class="x" id="sl-close" aria-label="Close walkthrough"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <figure class="sm"><img id="sl-img" alt=""><figcaption id="sl-cap"></figcaption></figure>
   <div class="sb">
-    <p class="sn"><span id="sl-n"></span><button class="x" id="sl-close" aria-label="Close walkthrough"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></p>
+    <p class="sn"><span id="sl-n"></span></p>
     <h3 id="sl-title"></h3>
-    <ul id="sl-list"></ul>
+    <div id="sl-list" class="sl-paras"></div>
     <div class="snav"><div class="sdots" id="sl-dots"></div><button class="btn" id="sl-prev" type="button">Back</button><button class="btn primary" id="sl-next" type="button">Next</button></div>
   </div>
 </section>
-<aside id="impact" class="impact glass" hidden aria-label="Impact at this village"><figure class="ip" hidden><img alt=""><figcaption></figcaption></figure><div class="ib"><p class="iplace" id="im-place"></p><h3 id="im-title"></h3><p id="im-fact"></p></div></aside>
+<aside id="impact" class="impact glass" hidden aria-label="Impact at this village"><figure class="ip" hidden><img alt=""><figcaption></figcaption></figure><div class="ib"><p class="iplace" id="im-place"></p><p class="ibig"><b id="im-num"></b><span id="im-unit"></span></p><p id="im-fact"></p></div></aside>
 <aside id="satcard" class="satcard glass" hidden aria-label="What the satellites do"><button class="x" id="satcard-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img class="art" src="assets/illustrations/satellite-card.svg" alt="" width="320" height="160"><h3>Two satellites, one job</h3><div class="sat-row"><img src="assets/icons/radar.svg" alt="" width="36" height="36"><div><b>Sentinel-1 radar</b><p>Sees through cloud, every 12 days. 406 scenes. Backup channel, not built.</p></div></div><div class="sat-row"><img src="assets/icons/optical.svg" alt="" width="36" height="36"><div><b>Sentinel-2 optical</b><p>10 m photos. We match pairs to measure moraine motion. 114 scenes.</p></div></div><p class="sat-result">Noise on stable ground: 0.3 to 0.4 m. Winter motion stayed below it, so no warning.</p></aside>
 <p id="arrival-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
 <script type="module" src="main.js"></script></body></html>

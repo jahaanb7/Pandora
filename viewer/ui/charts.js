@@ -11,7 +11,7 @@ const DASH = ['', '6 3', '2 3', '10 3 2 3', '', '6 3'];
 // Warning clocks: one dial per village. The full ring is the time until the flood arrives; it fills with the
 // alert delay, then the time to move, and what is left is spare. A dial that runs out turns dark blue.
 export function budget(host, rows, alert, evac, label) {
-  const n = rows.length, cols = n <= 3 ? n : n <= 6 ? 3 : 4, cw = 640 / cols, R = Math.min(72, cw / 2 - 22), cellH = R * 2 + 96, H = Math.ceil(n / cols) * cellH + 34;
+  const n = rows.length, cols = n <= 3 ? n : n <= 6 ? 3 : 4, cw = 640 / cols, R = Math.min(64, cw / 2 - 22), cellH = R * 2 + 96, H = Math.ceil(n / cols) * cellH + 34;
   const svg = start(host, 640, H, label), C = 2 * Math.PI * R;
   rows.forEach((r, i) => {
     const cx = cw * (i % cols) + cw / 2, cy = Math.floor(i / cols) * cellH + R + 8, g = el('g', { class: 'dial' }, svg);

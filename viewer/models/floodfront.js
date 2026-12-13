@@ -20,7 +20,7 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
     normals.push(new THREE.Vector3(-delta.z / horizontal, 0, delta.x / horizontal));
   }
   const total = lengths.at(-1);
-  const positions = [], uvs = [], indices = [];
+  const K = 13, positions = [], uvs = [], indices = [], grounds = [], beds = [], across = [];
   for (let i = 0; i < points.length; i++) {
     const before = normals[Math.max(0, i - 1)];
     const after = normals[Math.min(normals.length - 1, i)];
@@ -29,36 +29,49 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
     miter.normalize();
     // Cap the join on tight bends to prevent long spikes.
     const extent = Math.min(width, width * 0.5 / Math.max(0.25, Math.abs(miter.dot(after))));
-    const edges = [-1, 1].map(side => points[i].clone().addScaledVector(miter, side * extent));
-    // Keep the entire cross-section above both banks and the terrain at its centre.
-    const y = groundHeight ? Math.max(points[i].y, groundHeight(points[i].x, points[i].z),
-      ...edges.map(p => groundHeight(p.x, p.z))) : points[i].y;
-    for (let side = 0; side < edges.length; side++) {
-      const p = edges[side];
-      p.y = y;
-      positions.push(p.x, p.y, p.z);
-      uvs.push(side, lengths[i] / total);
+    // K vertices across. Every vertex of a cross-section sits at the same water level; the shader fades the
+    // surface out where the ground rises to meet it, so the shoreline follows the valley instead of a fixed strip.
+    let bed = points[i].y;
+    if (groundHeight) {
+      bed = Infinity;
+      for (let k = 4; k <= 8; k++) {
+        const offset = (k / (K - 1) * 2 - 1) * extent;
+        bed = Math.min(bed, groundHeight(points[i].x + miter.x * offset, points[i].z + miter.z * offset));
+      }
     }
-    if (i < points.length - 1) {
-      const j = i * 2;
-      indices.push(j, j + 2, j + 1, j + 1, j + 2, j + 3);
+    for (let k = 0; k < K; k++) {
+      const s = k / (K - 1);
+      // Put vertices on the guaranteed band's edges, including at widened miter joins.
+      const offset = k === 5 || k === 7 ? (k - 6) * Math.min(0.12, extent / 3) : (s * 2 - 1) * extent;
+      const p = points[i].clone().addScaledVector(miter, offset);
+      across.push(offset);
+      positions.push(p.x, bed, p.z); uvs.push(s, lengths[i] / total);
+      grounds.push(groundHeight ? groundHeight(p.x, p.z) : bed - 1);
+    }
+    beds.push(bed);
+    if (i < points.length - 1) for (let k = 0; k < K - 1; k++) {
+      const j = i * K + k;
+      indices.push(j, j + K, j + 1, j + 1, j + K, j + K + 1);
     }
   }
   const geometry = new THREE.BufferGeometry();
-  const baseHeights = positions.filter((_, i) => i % 3 === 1);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setAttribute('depth', new THREE.Float32BufferAttribute(new Array(points.length * 2).fill(1), 1));
+  geometry.setAttribute('depth', new THREE.Float32BufferAttribute(new Array(points.length * K).fill(0), 1));
+  geometry.setAttribute('ground', new THREE.Float32BufferAttribute(grounds, 1));
+  geometry.setAttribute('across', new THREE.Float32BufferAttribute(across, 1));
   geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius += 10; // Fixed allowance for exaggerated water heights and the bore.
   geometry.computeVertexNormals();
   const uniforms = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     uTime: { value: 0 }, uFront: { value: 0 }, uDisplayFront: { value: 0 }, uNormalMap: { value: null }, uFoamMap: { value: null },
-    uLength: { value: total }, uWidth: { value: width },
+    uLength: { value: total }, uWidth: { value: width }, uScale: { value: 0.001 },
   };
   const material = new THREE.ShaderMaterial({
-    uniforms, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+    uniforms, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    
     vertexShader: `
       #include <fog_pars_vertex>
       varying vec2 vUv;
@@ -66,15 +79,24 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
       varying vec3 vWorldPosition;
       varying vec3 vWorldNormal;
       attribute float depth;
-      uniform float uDisplayFront, uLength, uTime;
+      attribute float ground;
+      attribute float across;
+      varying float vAcross;
+      varying float vThick;
+      uniform float uDisplayFront, uLength, uTime, uScale;
       void main() {
         vUv = uv;
         vDepth = depth;
+        vAcross = across;
         vWorldNormal = normalize(mat3(modelMatrix) * normal);
         float frontDist = (uDisplayFront - uv.y) * uLength;
         float bore = .6 * depth * .0014 * smoothstep(0.0, .04, frontDist) * (1.0 - smoothstep(.04, .6, frontDist));
         float roll = 0.00035 * depth * sin(uv.y * uLength * 46.0 - uTime * 5.5) * (1.0 - smoothstep(0.0, .5, frontDist * 0.5 + 0.0)) * smoothstep(0.0, .1, frontDist);
         vec3 surface = position + vec3(0.0, bore + max(roll, -0.0002), 0.0);
+        // Drape the guaranteed core above coarse DEM ridges so depth testing cannot bury it.
+        float core = 1.0 - smoothstep(0.12, 0.24, abs(across));
+        surface.y = mix(surface.y, max(surface.y, ground + depth * uScale), core);
+        vThick = (surface.y - ground) / uScale;
         vWorldPosition = (modelMatrix * vec4(surface, 1.0)).xyz;
         vec4 mvPosition = modelViewMatrix * vec4(surface, 1.0);
         gl_Position = projectionMatrix * mvPosition;
@@ -85,15 +107,18 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
       #include <fog_pars_fragment>
       uniform float uTime, uDisplayFront, uLength, uWidth;
       uniform sampler2D uNormalMap, uFoamMap;
+      varying float vAcross;
+      varying float vThick;
       varying vec2 vUv;
       varying float vDepth;
       varying vec3 vWorldPosition;
       varying vec3 vWorldNormal;
       void main() {
         float distanceToFront = (uDisplayFront - vUv.y) * uLength;
-        float edge = max(0.0, min(vUv.x, 1.0 - vUv.x));
+        float thick = mix(vThick, max(vThick, vDepth), 1.0 - smoothstep(0.12, 0.16, abs(vAcross)));
+        float edge = clamp(thick / 36.0, 0.0, 0.5);   // 0 at the waterline, 0.5 where water is 18 m+ deep
         float centre = smoothstep(0.0, 0.38, edge);
-        float deep = smoothstep(0.0, 12.0, vDepth) * centre;
+        float deep = smoothstep(0.0, 14.0, thick);
         // Both layers advect downstream; oblique cross-currents break up repetition.
         vec2 flow = vec2(vUv.x * uWidth, vUv.y * uLength);
         vec2 a = flow * vec2(29.0, 21.0) - uTime * vec2(0.045, 0.48);
@@ -103,16 +128,17 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         float foamTex = texture2D(uFoamMap, a * 0.67 + r2 * 0.19).r;
         float sediment = texture2D(uFoamMap,
           flow * vec2(18.0, 7.0) - uTime * vec2(-0.025, 0.16) + r1 * 0.24).r;
-        vec3 water = mix(vec3(0.45, 0.30, 0.17), vec3(0.24, 0.145, 0.075), deep);
+        vec3 water = mix(vec3(0.30, 0.45, 0.50), vec3(0.08, 0.22, 0.31), deep);   // glacial silt: grey-blue in the shallows, deep blue in the channel
         float streak = texture2D(uFoamMap, flow * vec2(5.0, 0.9) - uTime * vec2(0.0, 0.9)).r;   // long flow lines along the current
         water *= 0.82 + streak * 0.32;
-        water = mix(water, vec3(0.43, 0.32, 0.20), smoothstep(0.3, 0.9, sediment) * 0.35);
+        water = mix(water, vec3(0.52, 0.60, 0.60), smoothstep(0.3, 0.9, sediment) * 0.3);
+        water *= 0.75;
         float surge = 1.0 - smoothstep(0.0, max(0.08, uWidth * 0.6), distanceToFront);
         float bankFoam = 1.0 - smoothstep(0.015, 0.19, edge);
         float churn = clamp(surge * 0.9 + bankFoam * 0.55 + deep * 0.06, 0.0, 1.0);
         float foam = smoothstep(0.74 - churn * 0.34, 0.95 - churn * 0.22,
-                               foamTex + r2.x * 0.08) * churn * 0.8;
-        water = mix(water, vec3(0.82, 0.76, 0.64), foam);
+                               foamTex + r2.x * 0.08) * churn * 0.65;
+        water = mix(water, vec3(0.90, 0.93, 0.94), foam);
         // Derivatives map the sampled tangent-space ripples around river bends.
         vec3 dx = dFdx(vWorldPosition), dy = dFdy(vWorldPosition);
         vec2 ux = dFdx(vUv), uy = dFdy(vUv);
@@ -132,10 +158,10 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         vec3 sky = mix(vec3(0.50, 0.54, 0.56), vec3(0.32, 0.40, 0.50), clamp(refl.y, 0.0, 1.0));   // cheap sky: pale horizon, bluer overhead
         float schlick = 0.03 + 0.97 * fresnel;
         water = mix(water, sky, schlick * 0.22 * (1.0 - foam));
-        float caps = smoothstep(0.55, 0.85, r2.y * 0.5 + 0.5) * smoothstep(0.3, 1.0, deep) * 0.35;   // breaking standing waves
-        water = mix(water, vec3(0.80, 0.74, 0.62), caps * (1.0 - foam));
+        float caps = smoothstep(0.55, 0.85, r2.y * 0.5 + 0.5) * smoothstep(0.3, 1.0, deep) * 0.28;   // breaking standing waves
+        water = mix(water, vec3(0.86, 0.91, 0.93), caps * (1.0 - foam));
         water *= mix(0.72, 1.0, smoothstep(0.0, 0.22, edge));   // wet, darker banks
-        float bank = smoothstep(0.0, 0.085, edge);
+        float bank = smoothstep(0.0, 0.06, edge);   // soft 2 m shoreline fade
         float frontFade = smoothstep(0.0, 0.035 + sediment * 0.025, distanceToFront);
         float wet = smoothstep(${WET_DEPTH}, ${WET_DEPTH + 0.5}, vDepth);
         float opticalDepth = max(0.0, vDepth) * centre;
@@ -219,15 +245,15 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
       }
       const f = (distance - lengths[lo]) / (lengths[hi] - lengths[lo]);
       const lateral = 0.5 + 0.42 * Math.sin(i * 2.39996 + t * 0.4);
-      const x0 = THREE.MathUtils.lerp(surface.getX(lo * 2), surface.getX(lo * 2 + 1), lateral);
-      const x1 = THREE.MathUtils.lerp(surface.getX(hi * 2), surface.getX(hi * 2 + 1), lateral);
-      const z0 = THREE.MathUtils.lerp(surface.getZ(lo * 2), surface.getZ(lo * 2 + 1), lateral);
-      const z1 = THREE.MathUtils.lerp(surface.getZ(hi * 2), surface.getZ(hi * 2 + 1), lateral);
+      const x0 = THREE.MathUtils.lerp(surface.getX(lo * K + 4), surface.getX(lo * K + 8), lateral);
+      const x1 = THREE.MathUtils.lerp(surface.getX(hi * K + 4), surface.getX(hi * K + 8), lateral);
+      const z0 = THREE.MathUtils.lerp(surface.getZ(lo * K + 4), surface.getZ(lo * K + 8), lateral);
+      const z1 = THREE.MathUtils.lerp(surface.getZ(hi * K + 4), surface.getZ(hi * K + 8), lateral);
       mistGeometry.attributes.position.setXYZ(i,
         THREE.MathUtils.lerp(x0, x1, f),
-        THREE.MathUtils.lerp(surface.getY(lo * 2), surface.getY(hi * 2), f) + 0.003 + age * 0.025,
+        THREE.MathUtils.lerp(surface.getY(lo * K + 6), surface.getY(hi * K + 6), f) + 0.003 + age * 0.025,
         THREE.MathUtils.lerp(z0, z1, f));
-      const wet = THREE.MathUtils.lerp(depths.getX(lo * 2), depths.getX(hi * 2), f) >= WET_DEPTH;
+      const wet = THREE.MathUtils.lerp(depths.getX(lo * K + 6), depths.getX(hi * K + 6), f) >= WET_DEPTH;
       mistGeometry.attributes.life.setX(i, wet ? Math.sin(Math.PI * age) * (1 - age * 0.6) : 0);
     }
     mistGeometry.attributes.position.needsUpdate = true;
@@ -238,20 +264,24 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
     uniforms.uFront.value = THREE.MathUtils.clamp(s, 0, 1);
     // Rewinds must clear downstream water immediately; forward steps ease in.
     if (uniforms.uFront.value < uniforms.uDisplayFront.value) uniforms.uDisplayFront.value = uniforms.uFront.value;
-    group.userData.update(uniforms.uTime.value);
+
   };
-  group.userData.setDepths = (depths, metresToScene) => {
-    if (depths.length !== points.length || !depths.every(v => Number.isFinite(v) && v >= 0) || !Number.isFinite(metresToScene) || metresToScene <= 0) {
+  let lastMinute = NaN, lastScale = NaN;
+  const validDepth = v => Number.isFinite(v) && v >= 0;
+  group.userData.setDepths = (depths, metresToScene, minute = NaN) => {
+    if (minute === lastMinute && metresToScene === lastScale) return;
+    if (depths.length !== points.length || !depths.every(validDepth) || !Number.isFinite(metresToScene) || metresToScene <= 0) {
       throw new TypeError('Depths must match the path and use a positive scene scale.');
     }
-    for (let i = 0; i < points.length; i++) for (let side = 0; side < 2; side++) {
-      geometry.attributes.position.setY(i * 2 + side, baseHeights[i * 2 + side] + depths[i] * metresToScene);
-      geometry.attributes.depth.setX(i * 2 + side, depths[i]);
+    lastMinute = minute; lastScale = metresToScene;
+    uniforms.uScale.value = metresToScene;
+    for (let i = 0; i < points.length; i++) for (let k = 0; k < K; k++) {
+      geometry.attributes.position.setY(i * K + k, beds[i] + depths[i] * metresToScene);
+      geometry.attributes.depth.setX(i * K + k, depths[i]);
     }
     geometry.attributes.position.needsUpdate = true;
     geometry.attributes.depth.needsUpdate = true;
-    geometry.computeBoundingSphere();
   };
-  group.userData.frontAtCell = i => i < 0 ? 0 : lengths[Math.min(i, points.length - 1)] / total;
+  group.userData.frontAtCell = i => { if (i < 0) return 0; const k = Math.min(Math.floor(i), points.length - 1), u = i - k; return (lengths[k] + ((lengths[Math.min(k + 1, points.length - 1)] - lengths[k]) * u)) / total; };
   return group;
 }

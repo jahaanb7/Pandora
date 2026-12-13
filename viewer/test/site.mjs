@@ -21,7 +21,7 @@ for (const site of ['south-lhonak', 'dig-tsho']) {
     await p.evaluate('window.__setMinute(60)'); await p.waitForTimeout(4000); if (w === 1440) await p.screenshot({ path: `${out}/${site}-flood.png` });
     await p.click('[data-tab=numbers]'); await p.waitForTimeout(2200); ok(`${tag}: warning dials`, await p.locator('#ch-budget .dial').count() >= 5);
     if (w === 1440) await p.screenshot({ path: `${out}/${site}-numbers.png` });
-    await p.click('[data-tab=pipeline]'); await p.waitForTimeout(500); ok(`${tag}: pipeline stages`, await p.locator('#steps li').count() === 5); await p.click('#pipe-run'); await p.waitForTimeout(400); ok(`${tag}: walkthrough opens`, await p.locator('#slides:not([hidden]) #sl-list li').count() === 5); await p.click('#sl-close');
+    await p.click('[data-tab=pipeline]'); await p.waitForTimeout(500); ok(`${tag}: pipeline stages`, await p.locator('#steps li').count() === 5); await p.click('#pipe-run'); await p.waitForTimeout(400); ok(`${tag}: walkthrough opens`, await p.locator('#slides:not([hidden]) #sl-list p').count() === 3); await p.click('#sl-close');
     await p.click('[data-tab=scenarios]'); await p.click('#ens-run'); await p.waitForFunction(() => !document.querySelector('#ens-run').disabled, null, { timeout: 60000 }); ok(`${tag}: ensemble top view`, (await p.evaluate('window.__sat().preset')) === 'top');
     await p.click('[data-tab=check]'); await p.waitForTimeout(500); ok(`${tag}: record rows`, await p.locator('.compare .row').count() >= 1); ok(`${tag}: blind test only for hindcast`, (await p.locator('#warning').isVisible()) === (site === 'south-lhonak'));
     await p.fill('#vol', String(await p.evaluate(() => Number(document.querySelector('#vol').max)))).catch(() => {});
