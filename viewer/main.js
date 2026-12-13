@@ -8,7 +8,7 @@ import { prepareTerrainRaycast } from './ui/terrain-raycast.js';
 import { wetPoints, visibleWetFraction } from './ui/camera-rig.js';
 import { countUp } from './ui/countup.js';
 import { buildVillages, buildRoute } from './ui/villages3d.js';
-import { budget, hydro, peaks, fan, spark } from './ui/charts.js';
+import { budget } from './ui/charts.js';
 import { director } from './ui/choreo.js';
 import { loadProfile, route as routeFlood } from './lib/cascade.js';
 
@@ -129,7 +129,7 @@ const labels = places.map(place => {
   element.innerHTML = '<div class="fact" aria-hidden="true"><figure class="fphoto" hidden><img class="fp" alt=""><figcaption></figcaption></figure><div class="frow"><img class="fi" alt="" width="44" height="44"><div><span class="ft"></span><b class="fh"></b><p class="fd"></p><small class="fs"></small></div></div></div><b class="lab"></b><i></i><u></u>'; $('#station-labels').append(element);
   return { element, label: element.querySelector('.lab'), point, place, reached: false, w: 0 };
 });
-let credits = []; fetch('assets/photos/credits.json').then(r => r.ok ? r.json() : []).then(j => { credits = j; }).catch(() => {});
+let credits = []; fetch('assets/photos/credits.json').then(r => r.ok ? r.json() : []).then(j => { credits = j; $('#photo-credits').replaceChildren(...j.map(c => { const li = document.createElement('li'); li.textContent = `${c.place}: ${c.author}, ${c.licence}`; return li; })); }).catch(() => {});
 function photoFor(p) { const names = [p.name, SITE === 'dig-tsho' ? 'Dig Tsho' : 'South Lhonak', SITE === 'dig-tsho' ? 'Khumbu' : 'Sikkim']; for (const n of names) { const c = credits.find(x => x.place === n && !(x.used)); if (c) return c; } return null; }
 let impactCursor = null, lastFrameK = 0;
 function nearestFrame(mn) { const f = flood.frames; let k = Math.min(lastFrameK, f.length - 1); while (k > 0 && f[k].t_min > mn) k--; while (k < f.length - 1 && f[k + 1].t_min <= mn) k++; return (lastFrameK = k); }
@@ -137,9 +137,7 @@ function fillImpact(p) {
   const box = $('#impact'); if (!p) { box.hidden = true; impactCursor = null; return; }
   const l = labels.find(x => x.place === p), f = factFor(p); const ph = l.photo ?? (l.photo = photoFor(p) ?? false), fig = box.querySelector('.ip');
   if (ph) { ph.used = true; fig.hidden = false; fig.querySelector('img').src = `assets/photos/${ph.file}`; fig.querySelector('figcaption').textContent = `${ph.caption} · ${ph.author}, ${ph.licence}`; } else fig.hidden = true;
-  $('#im-title').textContent = f.headline; $('#im-fact').textContent = f.detail; $('#im-src').textContent = f.source;
-  $('#im-peak').textContent = Math.round(Math.max(...flood.frames.map(fr => fr.Q[p.cell] ?? 0))).toLocaleString('en');
-  impactCursor = spark($('#im-chart'), flood.frames.map(fr => fr.t_min), flood.frames.map(fr => fr.Q[p.cell] ?? 0), Number($('#time').max));
+  $('#im-place').textContent = `${p.name} · flood at ${p.arrival_min == null ? '—' : Math.round(p.arrival_min)} min`; $('#im-title').textContent = f.headline; $('#im-fact').textContent = f.detail;
   box.hidden = false; box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
 }
 function fillFact(l) {
@@ -147,7 +145,7 @@ function fillFact(l) {
   const f = factFor(l.place), e = l.element; e.querySelector('.fi').src = `assets/icons/${ICONS.includes(f.icon) ? f.icon : 'water'}.svg`;
   e.querySelector('.ft').textContent = f.tag; e.querySelector('.fh').textContent = f.headline; e.querySelector('.fd').textContent = f.detail; e.querySelector('.fs').textContent = f.source;
 }
-const villages = buildVillages(scene, places, pathAt, terrainHeight, VE), routeLine = buildRoute(scene, pathAt, flood.path.d_km.at(-1), 0.004); routeLine.renderOrder = 0; routeLine.material.polygonOffsetFactor = 2; routeLine.material.polygonOffsetUnits = 2;
+const villages = buildVillages(scene, places, pathAt, terrainHeight, VE), routeLine = buildRoute(scene, pathAt, flood.path.d_km.at(-1), 0.004); routeLine.renderOrder = 0; routeLine.visible = false;   // the dash-dot route line is off by request routeLine.material.polygonOffsetFactor = 2; routeLine.material.polygonOffsetUnits = 2;
 const bounds = new THREE.Box3().setFromPoints(points), center = bounds.getCenter(new THREE.Vector3());
 
 // ---------- camera presets ----------
@@ -159,15 +157,15 @@ function valleyPosition() {
 const selBox = $('#selection'); let selected = null;
 let preset = 'lake', focus = null, minute = 0, watching = false, dir = null, sample = sampleFlood(flood, 0), chaseCache = null, spin = 0;
 camera.position.copy(lakeTarget).add(lakeOffset); target.copy(lakeTarget);
-function villageView(l, n = 0, t = 0) {   // four shot styles, cycled so no two villages are filmed the same way
-  const a = pathAt(l.place.km + 0.8), b = pathAt(Math.max(0, l.place.km - 0.8)), d = new THREE.Vector3(a.x - b.x, 0, a.z - b.z).normalize(), side = new THREE.Vector3(-d.z, 0, d.x), c = l.point, drift = Math.sin(t * 0.35);
-  const at = (down, across, up) => c.clone().addScaledVector(d, down).addScaledVector(side, across).add(new THREE.Vector3(0, up, 0));
-  switch (n % 4) {
-    case 0: return { position: at(1.15, 0.45 + drift * 0.15, 0.7), target: at(-0.1, 0, 0.05), fov: 46 };      // downstream, looking back at the surge
-    case 1: return { position: at(-0.2 + drift * 0.3, 0.95, 0.22), target: at(0.1, 0, 0.06), fov: 42 };       // low from the bank, side-on
-    case 2: return { position: at(0.15, 0.05 + drift * 0.1, 1.9), target: at(0, 0, 0), fov: 50 };            // high, nearly straight down
-    default: return { position: at(-1.2, -0.5, 0.75), target: at(0.2, 0, 0.05), fov: 48 };                    // upstream, surge runs toward the lens
+function villageView(l) {   // same bearing as the follow shot, closer; lifted until no ridge sits between lens and village
+  const f = followView(), off = f.position.clone().sub(f.target), flat = Math.hypot(off.x, off.z) || 1, k = Math.min(1, 1.1 / flat);
+  const target = l.point.clone().add(new THREE.Vector3(0, 0.03, 0)), position = l.point.clone().addScaledVector(off, k).add(new THREE.Vector3(0, 0.2, 0));
+  for (let tries = 0; tries < 14; tries++) {
+    let blocked = false;
+    for (let s = 1; s <= 14; s++) { const u = s / 15, x = position.x + (target.x - position.x) * u, z = position.z + (target.z - position.z) * u, y = position.y + (target.y - position.y) * u; if (terrainHeight(x, z) + 0.06 > y) { blocked = true; break; } }
+    if (!blocked) break; position.y += 0.35; position.addScaledVector(off.clone().setY(0).normalize(), 0.12);
   }
+  return { position, target, fov: 44 };
 }
 function topView() {   // straight down over the reach with villages, framed to fit
   const pts = places.map(p => pathAt(p.km)), box = new THREE.Box3().setFromPoints(pts), c = box.getCenter(new THREE.Vector3()), ext = Math.max(box.max.x - box.min.x, box.max.z - box.min.z, 3) * 1.25, fov = 40;
@@ -189,7 +187,7 @@ dir = director(places); slider.max = Math.min(T_END, Math.ceil(dir.end));
 const watchBtns = $$('[data-watch]');
 function setWatching(v) { watching = v; dir = dir ?? director(places); const label = v ? 'Stop' : minute >= dir.end - 0.01 && minute > 0 ? 'Watch again' : 'Watch the flood'; watchBtns.forEach(b => { b.textContent = label; b.setAttribute('aria-pressed', String(v)); }); }
 const setPlaying = setWatching;
-function startWatch() { if (watching) return setWatching(false); clearTimeout(pipeTimer); clearEnsemble(); selected = null; satOpen(false); renderSelection(); minute = 0; dir = director(places); preset = 'watch'; focus = null; camButtons.forEach(b => b.setAttribute('aria-checked', 'false')); closePanel(); setWatching(true); updateFlood(); }
+function startWatch() { if (watching) return setWatching(false); closeSlides(); clearEnsemble(); selected = null; satOpen(false); renderSelection(); minute = 0; dir = director(places); preset = 'watch'; focus = null; camButtons.forEach(b => b.setAttribute('aria-checked', 'false')); closePanel(); setWatching(true); updateFlood(); }
 watchBtns.forEach(b => b.addEventListener('click', startWatch));
 slider.addEventListener('input', () => { setWatching(false); minute = Number(slider.value); updateFlood(); });
 slider.addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); setWatching(false); minute = THREE.MathUtils.clamp(minute + (['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : -1) * (e.shiftKey ? 10 : 1), 0, Number(slider.max)); updateFlood(); });
@@ -220,9 +218,9 @@ const alertIn = $('#alert'), evacIn = $('#evac');
 function plan() {
   const alert = Number(alertIn.value), evac = Number(evacIn.value); $('#alert-out').textContent = `${alert} min`; $('#evac-out').textContent = `${evac} min`;
   for (const { p, el, num } of rows) {
-    num.innerHTML = `${fmtArrival(p.arrival_min)}<small>min to arrive</small>`;
+    num.innerHTML = `${fmtArrival(p.arrival_min)}<small>min</small>`;
     if (p.arrival_min == null) { el.textContent = 'Not reached'; el.className = 'margin'; continue; }
-    const m = Math.round(p.arrival_min - alert - evac); el.className = `margin ${m >= 0 ? 'ok' : 'bad'}`; el.textContent = m >= 0 ? `✓ ${m} min to spare` : `▲ ${-m} min too late`;
+    const m = Math.round(p.arrival_min - alert - evac); el.className = `margin ${m >= 0 ? 'ok' : 'bad'}`; el.textContent = m >= 0 ? `✓ ${m} min` : `▲ ${-m} min short`;
   }
   renderSelection();
 }
@@ -230,18 +228,18 @@ alertIn.addEventListener('input', plan); evacIn.addEventListener('input', plan);
 // scenario: re-run the 1-D router in the browser (same code as the Python reference; parity-tested)
 const profile = loadProfile(flood), base = flood.assumptions, volIn = $('#vol'), roughIn = $('#rough');
 volIn.min = Math.round(base.V_w_Mm3 * 0.2); volIn.max = Math.round(base.V_w_Mm3 * 1.6); volIn.step = base.V_w_Mm3 >= 20 ? 1 : 0.5; volIn.value = base.V_w_Mm3; roughIn.value = base.n;
-let rerunTimer = 0, cvNow = base.Cv;
+let rerunTimer = 0, cvNow = base.Cv; const cvIn = $('#cv'), thIn = $('#th'), wsIn = $('#ws'); cvIn.value = base.Cv; thIn.value = base.T_h; wsIn.value = base.wscale;
 function rerun() {
-  const volume = Number(volIn.value), n = Number(roughIn.value); $('#vol-out').textContent = `${volume} Mm³`; $('#rough-out').textContent = n.toFixed(3);
+  const volume = Number(volIn.value), n = Number(roughIn.value); $('#vol-out').textContent = `${volume} Mm³`; $('#rough-out').textContent = n.toFixed(3); cvNow = Number(cvIn.value); $('#cv-out').textContent = `${Math.round(cvNow * 100)} %`; $('#th-out').textContent = `${Number(thIn.value).toFixed(1)} h`; $('#ws-out').textContent = `×${Number(wsIn.value).toFixed(2)}`;
   clearTimeout(rerunTimer); rerunTimer = setTimeout(() => {
-    const r = routeFlood(profile, { V_w: volume * 1e6, T_s: base.T_h * 3600, n, Cv: cvNow, widthScale: base.wscale, tEnd: T_END * 60, snapEvery: 120, stations: [10] });
+    const r = routeFlood(profile, { V_w: volume * 1e6, T_s: Number(thIn.value) * 3600, n, Cv: cvNow, widthScale: Number(wsIn.value), tEnd: T_END * 60, snapEvery: 120, stations: [10] });
     flood.frames = r.snapshots.map(s => ({ t_min: Math.round(s.t_min * 10) / 10, h: s.h, Q: s.Q }));
     for (const p of places) { const hs = flood.frames.map(f => f.h[p.cell]), w = flood.frames.findIndex(f => f.h[p.cell] >= 0.5); p.arrival_min = w < 0 ? null : flood.frames[w].t_min; p.peak_depth_m = Math.round(Math.max(...hs) * 10) / 10; }
     chaseCache = null; dir = director(places); slider.max = Math.min(T_END, Math.ceil(dir.end)); minute = Math.min(minute, Number(slider.max)); updateFlood(); plan(); drawCompare(); drawTicks();
   }, 120);
 }
-volIn.addEventListener('input', rerun); roughIn.addEventListener('input', rerun);
-$('#reset').addEventListener('click', () => { clearEnsemble(); cvNow = base.Cv; $('#ens-out').hidden = true; volIn.value = base.V_w_Mm3; roughIn.value = base.n; alertIn.value = 10; evacIn.value = 20; rerun(); plan(); });
+for (const el of [volIn, roughIn, cvIn, thIn, wsIn]) el.addEventListener('input', rerun);
+$('#reset').addEventListener('click', () => { clearEnsemble(); cvNow = base.Cv; cvIn.value = base.Cv; thIn.value = base.T_h; wsIn.value = base.wscale; volIn.value = base.V_w_Mm3; roughIn.value = base.n; alertIn.value = 10; evacIn.value = 20; rerun(); plan(); });
 $('#csv').addEventListener('click', () => {
   const lines = [`# Tsho scenario: ${site.name}; released ${volIn.value} Mm3; Manning n ${roughIn.value}; alert delay ${alertIn.value} min; evacuation ${evacIn.value} min`, '# Modelled by a 1-D diffusive-wave router; width and roughness are assumptions.', 'settlement,km_from_lake,ground_m,arrival_min,peak_channel_depth_m,margin_min'];
   for (const p of places) lines.push([p.name, p.km, p.ground_m, p.arrival_min ?? '', p.peak_depth_m, p.arrival_min == null ? '' : Math.round(p.arrival_min - alertIn.value - evacIn.value)].join(','));
@@ -265,16 +263,16 @@ function drawCompare() { $('#compare').replaceChildren(...cmp.map(c => {
   const v = modelled(c), val = v == null ? null : Math.round(v * 10) / 10, max = Math.max(c.observed_high * 1.3, (val ?? 0) * 1.15), pct = x => `${(x / max) * 100}%`, d = document.createElement('div'); d.className = 'row';
   const lo = c.observed_low, hi = c.observed_high, w = Math.max(hi - lo, max * 0.012), ok = val != null && lo * 0.8 <= val && val <= hi * 1.2;
   d.innerHTML = `<div class="lab"><b></b><span></span></div><div class="track" role="img"><div class="range" style="left:${pct(lo)};width:${pct(w)}"></div><div class="mark" style="left:${pct(val ?? 0)}" data-v="${val} ${c.unit}"></div></div><p class="verd"></p>`;
-  d.querySelector('b').textContent = c.label; d.querySelector('.lab span').textContent = `recorded ${lo === hi ? lo : `${lo} to ${hi}`} ${c.unit} · ${c.tag}`;
+  d.querySelector('b').textContent = c.label; d.querySelector('.lab span').textContent = `recorded ${lo === hi ? lo : `${lo} to ${hi}`} ${c.unit}`;
   d.querySelector('.track').setAttribute('aria-label', `Modelled ${val} ${c.unit}; recorded ${lo} to ${hi} ${c.unit}`);
   d.querySelector('.verd').textContent = `Model ${val} ${c.unit}: ${ok ? 'within 20% of the record' : 'more than 20% from the record'}`; return d; })); }
 drawCompare();
 $('#observed').replaceChildren(...site.observed.map(o => { const li = document.createElement('li'); for (const t of [o.label, o.value, o.tag]) { const s = document.createElement('span'); s.textContent = t; li.append(s); } li.title = o.source; return li; }));
 if (site.hindcast) {
   const blind = await getJSON('data/blind_results.json'), s = blind.summary.p_filter, max = Math.max(...blind.results.map(r => r.p_filter));
-  $('#warning').hidden = false; $('#record-title').textContent = 'Does it match? And would it have warned?';
-  $('#verdict-line').textContent = `Highest forecast across ${blind.results.length} monthly runs: ${(max * 100).toFixed(1)}%. ${s.hits} of ${s.hit_windows} failure windows flagged, ${s.false_alarms} false alarms in ${s.nonevent_windows}. The model's blind test, run once on data up to 2021, did not warn.`;
-  $('#months').replaceChildren(...blind.results.map(r => { const c = document.createElement('div'); c.className = 'cell' + (r.hit_window ? ' hit' : ''); c.title = `${r.issue}: ${(r.p_filter * 100).toFixed(1)}%${r.hit_window ? ' (failure window)' : ''}`; const i = document.createElement('i'); i.style.height = `${Math.max(2, r.p_filter * 100)}%`; c.append(i); return c; }));
+  $('#warning').hidden = false; $('#record-title').textContent = 'Model vs record';
+  $('#verdict-head').textContent = `${s.false_alarms} false alarms`; $('#verdict-line').textContent = `${blind.results.length} monthly forecasts, run blind on data to 2021. It did not flag the 2023 failure: satellite motion stayed below the 0.3 m noise floor. That gap is why Tsho plans for the flood itself.`;
+  $('#months').replaceChildren(...blind.results.map(r => { const c = document.createElement('div'); c.className = 'cell' + (r.hit_window ? ' hit' : ''); c.title = `${r.issue}: ${(r.p_filter * 100).toFixed(1)}%${r.hit_window ? ' (failure window)' : ''}`; const i = document.createElement('i'); i.style.height = `${r.p_filter * 100}%`; if (r.p_filter > 0) c.append(i); return c; }));
 }
 
 // ---------- selection card, panel tabs, layers ----------
@@ -283,10 +281,10 @@ function renderSelection() {
   rows.forEach(r => r.li.setAttribute('aria-selected', String(r.p === selected))); labels.forEach(l => l.element.classList.toggle('selected', l.place === selected));
   if (!selected) { selBox.hidden = true; return; }
   const p = selected, margin = p.arrival_min == null ? null : Math.round(p.arrival_min - Number(alertIn.value) - Number(evacIn.value));
-  selBox.innerHTML = '<button class="x" aria-label="Deselect village"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3></h3><p class="sm"></p><div class="grid"><div><b></b><span>min to arrive</span></div><div><b></b><span>m channel depth</span></div></div><div class="margin"></div>';
+  selBox.innerHTML = '<button class="x" aria-label="Deselect village"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3></h3><p class="sm"></p><div class="grid"><div><b></b><span>min until flood</span></div><div><b></b><span>m channel depth</span></div></div><div class="margin"></div>';
   selBox.querySelector('h3').textContent = p.name; selBox.querySelector('.sm').textContent = `km ${p.km.toFixed(1)} from the lake · ${p.ground_m.toLocaleString('en')} m${p.approx ? ' · position approximate' : ''}`;
   const [a, d] = selBox.querySelectorAll('.grid b'); a.textContent = fmtArrival(p.arrival_min); d.textContent = p.peak_depth_m;
-  const mg = selBox.querySelector('.margin'); mg.className = `margin ${margin == null ? '' : margin >= 0 ? 'ok' : 'bad'}`; mg.textContent = margin == null ? 'Not reached in model' : margin >= 0 ? `✓ ${margin} min to spare` : `▲ ${-margin} min too late`;
+  const mg = selBox.querySelector('.margin'); mg.className = `margin ${margin == null ? '' : margin >= 0 ? 'ok' : 'bad'}`; mg.textContent = margin == null ? 'Not reached in model' : margin >= 0 ? `✓ ${margin} min` : `▲ ${-margin} min short`;
   selBox.querySelector('.x').addEventListener('click', () => { selected = null; renderSelection(); }); selBox.hidden = false;
 }
 labels.forEach(l => l.element.addEventListener('click', () => selectPlace(l.place)));
@@ -296,7 +294,6 @@ function layout() {
   $('.playbar').style.left = narrow ? '' : `${96 + (open ? panelW + 12 : 0)}px`;
 }
 function openTab(name) {
-  if (name !== 'pipeline') clearTimeout(pipeTimer);
   if (tab === name && !panel.classList.contains('closed')) return closePanel();
   tab = name; panel.classList.remove('closed'); $$('[data-panel]').forEach(s => { s.hidden = s.dataset.panel !== name; }); panel.classList.toggle('wide', name === 'numbers');
   $$('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); panel.scrollTop = 0; layout(); if (name === 'numbers') drawCharts();
@@ -320,21 +317,18 @@ function drawCharts(withSens = false) {
   if (withSens) sensitivity();
   const alert = Number(alertIn.value), evac = Number(evacIn.value);
   budget($('#ch-budget'), places.map(p => ({ name: p.name, arrival: p.arrival_min, lo: p.lo, hi: p.hi })), alert, evac, `Time budget per village. Alert ${alert} minutes plus ${evac} minutes to move, against modelled arrival.`);
-  const series = places.map(p => ({ name: p.name, t: flood.frames.map(f => f.t_min), q: flood.frames.map(f => f.Q[p.cell]) }));
-  hydroChart = hydro($('#ch-hydro'), series, T_END, 'Modelled flow past each village against time');
-  hydroChart.setMinute(minute);
-  const lastKm = Math.max(...places.map(p => p.km)) + 10, nCell = flood.path.d_km.length, inner = i => i >= 5 && i < nCell - 5 && flood.path.d_km[i] <= lastKm;   // drop the boundary cells: they hold the prescribed inflow and the open end
-  const peakAll = flood.path.d_km.map((_, i) => Math.max(...flood.frames.map(f => f.Q[i]))), peakQ = peakAll.filter((_, i) => inner(i)), kmIn = flood.path.d_km.filter((_, i) => inner(i));
-  const obs = cmp.filter(c => c.metric === 'peak_Q_m3s').map(c => ({ km: c.km, lo: c.observed_low, hi: c.observed_high }));
-  peaks($('#ch-peak'), kmIn, peakQ, places.map(p => ({ name: p.name, km: p.km, q: peakAll[p.cell] })), obs, 'Modelled peak flow along the river');
+  const lastKm = Math.max(...places.map(p => p.km)) + 10, nCell = flood.path.d_km.length, inner = i => i >= 5 && i < nCell - 5 && flood.path.d_km[i] <= lastKm;   // drop boundary cells: prescribed inflow and open end
+  const peakQ = flood.path.d_km.map((_, i) => Math.max(...flood.frames.map(f => f.Q[i]))).filter((_, i) => inner(i));
+  { const k = lack(), n = places.length, q = $('#quote');
+    q.innerHTML = k === 0 ? `With a ${alert}-minute alert, all ${n} villages reach high ground before the water.` : `${k} of ${n} villages run out of time. Every minute of earlier warning buys about 10 m more climb.`;
+    const sm = document.createElement('small'); sm.textContent = 'Climb rate from Naismith\'s rule: about 600 m of ascent per hour on foot.'; q.append(sm); }
   const early = places.filter(p => p.arrival_min != null).sort((a, b) => a.arrival_min - b.arrival_min)[0];
   $('#k1').textContent = early ? Math.round(early.arrival_min) : '—'; $('#k2').textContent = Math.round(Math.max(...peakQ)).toLocaleString('en');
   $('#k3').textContent = `${places.filter(p => p.arrival_min != null && p.arrival_min - alert - evac < 0).length} of ${places.length}`;
-  $('#ch-note').textContent = 'Whiskers: arrival range at ±40% volume and roughness.';
 }
 let chartTimer = 0; const scheduleCharts = (sens = false) => { clearTimeout(chartTimer); chartTimer = setTimeout(() => drawCharts(sens), sens ? 350 : 60); };
 alertIn.addEventListener('input', () => scheduleCharts()); evacIn.addEventListener('input', () => scheduleCharts());
-volIn.addEventListener('input', () => scheduleCharts(true)); roughIn.addEventListener('input', () => scheduleCharts(true));
+for (const el of [volIn, roughIn, cvIn, thIn, wsIn]) el.addEventListener('input', () => scheduleCharts(true));
 $('#reset').addEventListener('click', () => scheduleCharts(true));
 setTimeout(() => drawCharts(true), 400);
 
@@ -354,32 +348,79 @@ addEventListener('keydown', e => { if (e.key === 'Escape') satOpen(false); });
 
 // ---------- pipeline: the whole method, walked through ----------
 const lack = () => places.filter(p => p.arrival_min != null && p.arrival_min - Number(alertIn.value) - Number(evacIn.value) < 0).length;
+const ANIM = {
+  collect: '<svg viewBox="0 0 120 44"><path d="M4 38C30 4 90 4 116 38" class="orb"/><circle r="4" class="dot"><animateMotion dur="2.4s" repeatCount="indefinite" path="M4 38C30 4 90 4 116 38"/></circle><path d="M60 8V40" class="beam"/></svg>',
+  measure: '<svg viewBox="0 0 120 44"><rect x="10" y="8" width="34" height="28" rx="3" class="fr"/><rect x="70" y="8" width="34" height="28" rx="3" class="fr mv"/><path d="M44 22h26" class="beam"/></svg>',
+  forecast: '<svg viewBox="0 0 120 44"><path d="M4 38H116" class="ax"/><path d="M4 36C40 36 70 34 90 24S110 8 116 6" class="curve"/><path d="M4 14H116" class="thr"/></svg>',
+  simulate: '<svg viewBox="0 0 120 44"><g class="fanl"><path d="M4 38C30 38 36 8 60 8S96 38 116 38"/><path d="M4 38C30 38 40 14 64 14S100 38 116 38"/><path d="M4 38C30 38 32 4 56 4S92 38 116 38"/><path d="M4 38C30 38 44 18 68 18S104 38 116 38"/></g></svg>',
+  plan: '<svg viewBox="0 0 120 44"><rect x="6" y="30" width="16" height="8" class="bar b1"/><rect x="30" y="22" width="16" height="16" class="bar b2"/><rect x="54" y="14" width="16" height="24" class="bar b3"/><rect x="78" y="6" width="16" height="32" class="bar b4"/></svg>',
+};
 const STAGES = [
-  { icon: 'satellite', name: 'Collect', big: () => SAT_ON ? '520' : '30 m', line: () => SAT_ON ? 'satellite scenes, radar and optical' : 'terrain model and river path', go: () => { preset = SAT_ON ? 'sat' : 'lake'; closePanelSoft(); } },
-  { icon: 'optical', name: 'Measure', big: () => SAT_ON ? '0.3 m' : '—', line: () => SAT_ON ? 'noise floor of ground motion' : 'no satellite record in 1985', go: () => setPreset('lake') },
-  { icon: 'alert', name: 'Forecast', big: () => SAT_ON ? '0 / 1' : '—', line: () => SAT_ON ? 'failures flagged, blind test' : 'not run for this site', go: () => setPreset('lake') },
-  { icon: 'water', name: 'Simulate', big: () => '30', line: () => 'flood runs, best fit kept', go: () => { if (ensGroup) preset = 'top'; else runEnsemble(); } },
-  { icon: 'people', name: 'Plan', big: () => `${lack()} / ${places.length}`, line: () => 'villages without enough time', go: () => { clearEnsemble(); setPreset('valley'); } },
+  { key: 'collect', name: 'Collect', big: () => SAT_ON ? '520' : '30 m', line: () => SAT_ON ? 'satellite scenes' : 'terrain model',
+    rows: () => [['Data', SAT_ON ? 'Sentinel-1 radar (406), Sentinel-2 optical (114)' : 'Copernicus 30 m terrain'], ['Also', 'Copernicus 30 m terrain, ERA5 temperature'], ['Method', 'Query by lake box, drop cloudy scenes']], go: () => { preset = SAT_ON ? 'sat' : 'lake'; } },
+  { key: 'measure', name: 'Measure', big: () => SAT_ON ? '0.3 m' : '30 m', line: () => SAT_ON ? 'noise on stable ground' : 'terrain resolution',
+    rows: () => [['Algorithm', 'Optical offset tracking'], ['How', 'Match image pairs with cross-correlation to find ground motion'], ['Backup', 'Radar interferometry (not built)']], go: () => setPreset('lake') },
+  { key: 'forecast', name: 'Forecast', big: () => SAT_ON ? '0 / 1' : '—', line: () => SAT_ON ? 'failures flagged' : 'not run here',
+    rows: () => [['Model', 'Inverse-velocity failure law'], ['Algorithm', 'Particle filter, Student-t noise, tempered SMC'], ['Test', 'Blind: data to 2021, 44 monthly issue dates']], go: () => setPreset('lake') },
+  { key: 'simulate', name: 'Simulate', big: () => '30', line: () => 'flood runs',
+    rows: () => [['Model', '1-D diffusive wave, Manning friction, debris bulking'], ['Algorithm', 'Finite-volume routing, 30 parameter sets'], ['Pick', 'Lowest error against the record']], go: () => { if (ensGroup) preset = 'top'; else runEnsemble(); } },
+  { key: 'plan', name: 'Plan', big: () => `${lack()} / ${places.length}`, line: () => 'villages short of time',
+    rows: () => [['Rule', 'Arrival − alert time − move time'], ['Inputs', 'Alert delay, move time, flood parameters'], ['Output', 'Table per village, CSV export']], go: () => { clearEnsemble(); setPreset('valley'); } },
 ];
-let pipeTimer = 0;
 const stepsEl = $('#steps');
-stepsEl.replaceChildren(...STAGES.map((s, i) => { const li = document.createElement('li'); li.innerHTML = `<img src="assets/icons/${s.icon}.svg" alt="" width="34" height="34"><div><b>${s.name}</b><span></span></div><strong></strong><i class="bar"></i>`; li.addEventListener('click', () => runStage(i)); return li; }));
+stepsEl.replaceChildren(...STAGES.map((s, i) => { const li = document.createElement('li'); li.innerHTML = `<div class="ph"><span class="n">${i + 1}</span><b>${s.name}</b><strong></strong></div><div class="pd"><div class="pa ${s.key}">${ANIM[s.key]}</div><dl></dl></div>`; li.querySelector('.ph').addEventListener('click', () => showSlide(i)); return li; }));
 function runStage(i) {
-  const lis = [...stepsEl.children]; STAGES.forEach((s, k) => { const li = lis[k]; li.classList.toggle('on', k === i); li.classList.toggle('done', k < i); li.querySelector('span').textContent = k <= i ? s.line() : ''; li.querySelector('strong').textContent = k <= i ? s.big() : ''; });
-  STAGES[i].go();
+  const lis = [...stepsEl.children]; STAGES.forEach((s, k) => { const li = lis[k]; li.classList.toggle('on', k === i); li.classList.toggle('done', k < i); li.querySelector('strong').textContent = k <= i ? `${s.big()}` : ''; if (k === i) li.querySelector('dl').innerHTML = [['', s.line()], ...s.rows()].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); });
+
 }
-function runPipeline() {
-  clearTimeout(pipeTimer); clearEnsemble(); let i = 0; const next = () => { runStage(i++); if (i < STAGES.length) pipeTimer = setTimeout(next, 3600); };
-  $('#pipe-run').disabled = true; next(); setTimeout(() => { $('#pipe-run').disabled = false; }, 3600 * STAGES.length);
+const photo = (place, fallback) => credits.find(c => c.place === place) ?? credits.find(c => c.place === fallback);
+const SLIDES = [
+  { stage: 0, title: 'Collect: free satellite data, every pass', cam: () => { preset = SAT_ON ? 'sat' : 'lake'; },
+    media: () => ({ src: 'assets/photos/s2-pair.jpg', cap: 'Sentinel-2, South Lhonak: Dec 2017 and Oct 2019. Contains modified Copernicus Sentinel data.' }),
+    list: ['Sentinel-1 radar: 406 scenes, 2016 to 2023. Sees through cloud and at night.', 'Sentinel-2 optical: 114 clear scenes at 10 m per pixel.', 'Copernicus GLO-30: 30 m terrain heights for the whole valley.', 'ERA5 air temperature drives melt in the failure model.', 'All free and global, so the same pipeline runs at any lake.'] },
+  { stage: 1, title: 'Measure: is the moraine moving?', cam: () => { preset = 'lakeclose'; },
+    media: () => ({ src: 'assets/photos/s2-pair.jpg', cap: 'Two dates of the same moraine. Offset tracking compares them patch by patch.' }),
+    list: ['Pair two optical images taken months apart.', 'Cross-correlate small windows to find how far each patch shifted.', 'Stable rock nearby sets the noise floor: 0.3 to 0.4 m.', 'Motion above that floor is the warning sign.', 'Radar interferometry is the backup channel (not built yet).'] },
+  { stage: 2, title: 'Forecast: will it fail, and when?', cam: () => { preset = 'lake'; },
+    media: () => ({ svg: ANIM.forecast, cap: 'Inverse velocity falls toward zero as failure nears.' }),
+    list: ['Inverse-velocity law: as failure nears, 1 / velocity drops toward zero.', 'A particle filter tracks thousands of possible failure dates at once.', 'Student-t noise stops one bad image from swinging the forecast.', 'Blind test: data to 2021 only, then 44 monthly forecasts.', 'Result: 0 false alarms. The 2023 failure was not flagged.'] },
+  { stage: 3, title: 'Simulate: where does the water go?', cam: () => { if (ensGroup) preset = 'top'; else runEnsemble(); },
+    media: () => { const c = photo(SITE === 'dig-tsho' ? 'Khumbu' : 'Sikkim'); return c ? { src: `assets/photos/${c.file}`, cap: `${c.caption} · ${c.author}, ${c.licence}` } : { svg: ANIM.simulate, cap: '' }; },
+    list: ['1-D diffusive-wave routing down the real river path.', 'Manning friction and debris bulking set speed and depth.', '30 runs vary volume, roughness and debris.', 'Each run is scored against recorded flow and arrival times.', 'The best fit (dark blue, top view) drives the map.'] },
+  { stage: 4, title: 'Plan: who has time to leave?', cam: () => { clearEnsemble(); setPreset('valley'); },
+    media: () => { const c = photo(places[0].name, SITE === 'dig-tsho' ? 'Khumbu' : 'Sikkim'); return c ? { src: `assets/photos/${c.file}`, cap: `${c.caption} · ${c.author}, ${c.licence}` } : { svg: ANIM.plan, cap: '' }; },
+    list: ['Each village: flood arrival minus alert delay minus time to move.', 'Engineers set the delays; every number updates live.', `Now: ${lack()} of ${places.length} villages are short of time.`, 'Export the table as CSV for an evacuation plan.', 'Planning support, not a live warning system.'] },
+];
+let slideAt = -1;
+const slidesEl = $('#slides');
+$('#sl-dots').replaceChildren(...SLIDES.map((_, i) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', `Stage ${i + 1}`); d.addEventListener('click', () => showSlide(i)); return d; }));
+function showSlide(i) {
+  i = Math.max(0, Math.min(SLIDES.length - 1, i)); slideAt = i; const s = SLIDES[i];
+  if (s.stage === 4) s.list[2] = `Now: ${lack()} of ${places.length} villages are short of time.`;
+  closePanel(); satOpen(false); setWatching(false); selected = null; renderSelection(); slidesEl.hidden = false;
+  slidesEl.classList.remove('swap'); void slidesEl.offsetWidth; slidesEl.classList.add('swap');
+  $('#sl-n').textContent = `${i + 1} / ${SLIDES.length}`; $('#sl-title').textContent = s.title;
+  $('#sl-list').replaceChildren(...s.list.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  const md = s.media(), fig = slidesEl.querySelector('.sm'); fig.querySelector('.svgm')?.remove();
+  if (md.src) { $('#sl-img').hidden = false; $('#sl-img').src = md.src; } else { $('#sl-img').hidden = true; const d = document.createElement('div'); d.className = 'svgm pa'; d.innerHTML = md.svg; fig.prepend(d); }
+  $('#sl-cap').textContent = md.src && !md.src.includes('s2-pair') ? '' : md.cap; $('#sl-cap').hidden = !$('#sl-cap').textContent;
+  $$('#sl-dots button').forEach((d, k) => d.setAttribute('aria-current', String(k === i)));
+  $('#sl-prev').disabled = i === 0; $('#sl-next').textContent = i === SLIDES.length - 1 ? 'Done' : 'Next';
+  runStage(s.stage); s.cam();
 }
-$('#pipe-run').addEventListener('click', runPipeline);
+function closeSlides() { slidesEl.hidden = true; slideAt = -1; }
+$('#sl-next').addEventListener('click', () => slideAt === SLIDES.length - 1 ? closeSlides() : showSlide(slideAt + 1));
+$('#sl-prev').addEventListener('click', () => showSlide(slideAt - 1));
+$('#sl-close').addEventListener('click', closeSlides);
+addEventListener('keydown', e => { if (slidesEl.hidden || e.target.closest('input')) return; if (e.key === 'ArrowRight') showSlide(slideAt + 1); else if (e.key === 'ArrowLeft') showSlide(slideAt - 1); else if (e.key === 'Escape') closeSlides(); });
+$('#pipe-run').addEventListener('click', () => showSlide(0));
 function closePanelSoft() { /* keep the panel open so the numbers stay visible */ }
 
 // ---------- scenarios: run many floods, score them against the record, keep the best ----------
 const ensBtn = $('#ens-run');
 const lcg = seed => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 async function runEnsemble() {
-  ensBtn.disabled = true; $('#ens-out').hidden = true; const prog = $('#ens-prog'), bar = prog.querySelector('i'); prog.hidden = false; bar.style.width = '0%';
+  ensBtn.disabled = true; const prog = $('#ens-prog'), bar = prog.querySelector('i'); prog.hidden = false; bar.style.width = '0%';
   const N = 30, rnd = lcg(20231003), scorers = cmp.filter(c => ['peak_Q_m3s', 'front_speed_m_s', 'arrival_min'].includes(c.metric)), runs = [], focusPlace = places[Math.min(1, places.length - 1)];
   for (let i = 0; i < N; i++) {
     const V = base.V_w_Mm3 * (0.5 + rnd()), n = 0.04 + 0.07 * rnd(), Cv = 0.2 + 0.3 * rnd();
@@ -393,13 +434,8 @@ async function runEnsemble() {
     bar.style.width = `${((i + 1) / N) * 100}%`; await new Promise(res => setTimeout(res, 0));
   }
   runs.sort((a, b) => a.score - b.score || Math.abs(a.n - 0.07) - Math.abs(b.n - 0.07)); const best = runs[0];
-  prog.hidden = true; $('#ens-out').hidden = false; ensBtn.disabled = false;
-  $('#ens-cap').textContent = `Flow past ${focusPlace.name}`;
-  fan($('#ch-fan'), runs, best, T_END, `Flow past ${focusPlace.name} in 30 simulated scenarios; the chosen one is highlighted`);
-  const fmtRun = (r, i) => { const li = document.createElement('li'); li.className = i === 0 ? 'best' : ''; li.innerHTML = '<b></b><span></span>'; li.querySelector('b').textContent = `${i === 0 ? 'Chosen' : `#${i + 1}`} · ${r.V.toFixed(base.V_w_Mm3 >= 20 ? 0 : 1)} Mm³ · roughness ${r.n.toFixed(3)} · bulking ${(r.Cv * 100).toFixed(0)}%`; li.querySelector('span').textContent = scorers.length ? `error vs record ${(r.score * 100).toFixed(0)}%` : `${(r.score * 100).toFixed(0)}% from published volume`; return li; };
-  $('#ens-rank').replaceChildren(...runs.slice(0, 3).map(fmtRun));
-  $('#ens-note').textContent = scorers.length ? 'Red: lowest error against the record.' : 'Red: closest to the published volume.';
-  showEnsemble(runs, best); volIn.value = best.V; roughIn.value = best.n; cvNow = best.Cv; rerun(); scheduleCharts(true);
+  prog.hidden = true; ensBtn.disabled = false;
+  showEnsemble(runs, best); volIn.value = best.V; roughIn.value = best.n; cvIn.value = best.Cv; cvNow = best.Cv; rerun(); scheduleCharts(true);
 }
 ensBtn.addEventListener('click', runEnsemble);
 let ensGroup = null;
@@ -429,7 +465,6 @@ renderer.setAnimationLoop(ms => {
   const raw = previous === null ? 0 : (ms - previous) / 1000, dt = Math.min(raw, 0.1); previous = ms;
   if (watching) { minute = Math.min(Number(slider.max), minute + dt * dir.rate(minute)); if (minute >= Number(slider.max)) { minute = Number(slider.max); setWatching(false); } updateFlood(); }
   const act = watching ? dir.active(minute) : null; if (act !== shownAct) { shownAct = act; labels.forEach(l => l.element.classList.toggle('active', l.place === act)); fillImpact(act); }
-  if (act && impactCursor) { const k = nearestFrame(minute); $('#im-depth').textContent = (flood.frames[k].h[act.cell] ?? 0).toFixed(1); $('#im-q').textContent = Math.round(flood.frames[k].Q[act.cell] ?? 0).toLocaleString('en'); impactCursor(minute); }
   slow = slow * 0.9 + dt * 0.1;   // keep the frame rate above 24 fps: drop render resolution when frames run long
   if (slow > 1 / 26 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); slow = 1 / 40; }
   const t = reducedMotion.matches ? 0 : ms / 1000;
@@ -439,11 +474,12 @@ renderer.setAnimationLoop(ms => {
   if (preset === 'lake') { if (!reducedMotion.matches) spin += dt * 0.07; dest = { position: lakeTarget.clone().add(lakeOffset.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spin)), target: lakeTarget }; }
   else if (preset === 'valley') dest = { position: valleyPosition(), target: center };
   else if (preset === 'follow') dest = followView();
+  else if (preset === 'lakeclose') dest = { position: lakeTarget.clone().add(lakeOffset.clone().multiplyScalar(0.5)), target: lakeTarget, fov: 42 };
   else if (preset === 'sat') dest = { position: sat.position.clone().add(new THREE.Vector3(1.5, 0.85, 1.5)), target: sat.position.clone().add(new THREE.Vector3(0.25, 0, -0.25)), fov: 40 };
   else if (preset === 'top') dest = topView();
   else if ((preset === 'focus' && focus) || preset === 'watch') {
     const act = preset === 'watch' ? dir.active(minute) : null, l = act ? labels.find(x => x.place === act) : preset === 'focus' ? labels.find(x => x.point === focus) : null;
-    dest = l ? villageView(l, preset === 'watch' ? dir.index(l.place) : labels.indexOf(l), minute) : preset === 'watch' ? followView() : { position: focus.clone().add(new THREE.Vector3(-1.4, 1.1, 1.4)), target: focus };
+    dest = l ? villageView(l) : preset === 'watch' ? followView() : { position: focus.clone().add(new THREE.Vector3(-1.4, 1.1, 1.4)), target: focus };
   }
   if (dest) {
     const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-Math.min(raw, 0.5) * 1.5);
@@ -451,7 +487,7 @@ renderer.setAnimationLoop(ms => {
     camera.position.lerp(dest.position, ease); target.lerp(dest.target, ease);
   }
   camera.position.y = Math.max(camera.position.y, terrainHeight(camera.position.x, camera.position.z) + 0.3); controls.update();
-  const want = innerWidth > 900 ? (96 + (panelW ? panelW + 12 : 0)) / 2 : 0; viewShift += (want - viewShift) * (reducedMotion.matches ? 1 : Math.min(1, raw * 6));
+  const want = innerWidth > 900 ? (96 + (!slidesEl.hidden ? 572 : panelW ? panelW + 12 : 0)) / 2 : 0; viewShift += (want - viewShift) * (reducedMotion.matches ? 1 : Math.min(1, raw * 6));
   if (Math.abs(viewShift) > 0.5) camera.setViewOffset(innerWidth, innerHeight, -viewShift, 0, innerWidth, innerHeight); else camera.clearViewOffset();
   if (++frameN % 8 === 1) glassRects = $$('.glass:not(.closed)').map(g => g.getBoundingClientRect()).filter(r => r.width > 0 && r.bottom > 0 && r.top < innerHeight);
   const taken = [], hits = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];

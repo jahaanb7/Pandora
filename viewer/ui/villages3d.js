@@ -3,7 +3,7 @@
 // The water disc is a schematic: its height follows the modelled channel depth at that point, drawn 2x exaggerated.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { damp, smooth01 } from './water.js';
+import { damp, smooth01, createPoolMaterial } from './water.js';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
 const S = new THREE.Vector3(), P = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
@@ -101,7 +101,7 @@ export function buildVillages(scene, places, pathAt, terrainHeight, VE) {
       batch.walls.frustumCulled = batch.roofs.frustumCulled = false;
       scene.add(batch.walls, batch.roofs);
     }
-    const water = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b86a35', transparent: true, opacity: 0.8, roughness: 0.18, metalness: 0.15, depthWrite: false, side: THREE.DoubleSide }));
+    const water = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), createPoolMaterial(THREE));
     water.visible = false; water.renderOrder = 3; scene.add(water);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, opacity: 0, depthWrite: false })); ring.renderOrder = 4; scene.add(ring);
     const ahead = pathAt(place.km + 0.6), behind = pathAt(Math.max(0, place.km - 0.6)), flowDir = new THREE.Vector3(ahead.x - behind.x, 0, ahead.z - behind.z).normalize();
@@ -138,8 +138,8 @@ export function buildVillages(scene, places, pathAt, terrainHeight, VE) {
     }
     details.push(merge(bridge).rotateY(Math.atan2(-flowDir.x, -flowDir.z)).translate(p.x, deckY, p.z));
     const fixtures = new THREE.Mesh(merge(details), detailM); fixtures.name = `${place.name} terraces, flags and footbridge`; scene.add(fixtures);
-    const debris = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.012, 0.018), new THREE.MeshStandardMaterial({ color: '#7a5a3c', roughness: 1 }), pts.length * 3); debris.frustumCulled = false; debris.count = pts.length * 3; scene.add(debris);
-    out.push({ flowDir, debris, fixtures, batches, place, p, water, ring, pts, wallDry, roofDry, wet: false, ringT: -1, level: 0 });
+    const debris = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.012, 0.018), new THREE.MeshStandardMaterial({ color: '#7a5a3c', roughness: 1 }), pts.length * 3); debris.instanceMatrix.setUsage(THREE.DynamicDrawUsage); debris.frustumCulled = false; debris.count = pts.length * 3; scene.add(debris);
+    out.push({ flowDir, debris, fixtures, batches, lastMinute: NaN, place, p, water, ring, pts, wallDry, roofDry, wet: false, ringT: -1, level: 0 });
   }
   const mud = new THREE.Color('#9a6a44'), mudRoof = new THREE.Color('#5a3f2c');
   let show = true;
@@ -149,7 +149,8 @@ export function buildVillages(scene, places, pathAt, terrainHeight, VE) {
     update(depthAt, time, dt, minute = 0) {   // depthAt(place) = modelled channel depth now, in metres
       for (const v of out) {
         const arrival = v.place.arrival_min ?? 1e9;
-        {
+        if (minute !== v.lastMinute) {
+          v.lastMinute = minute;
           for (let i = 0; i < v.pts.length; i++) {
             const h = v.pts[i], batch = v.batches[h.type];
             const u = Math.min(1, Math.max(0, (minute - (arrival + h.r * 7 + h.side * 0.4)) / h.dur)), e = smooth01(u);
@@ -173,11 +174,13 @@ export function buildVillages(scene, places, pathAt, terrainHeight, VE) {
         v.level = damp(v.level, Math.max(d, 0), 4, dt);
         v.water.visible = show && (on || v.level > 0.3);
         if (v.water.visible) {
+          v.water.material.uniforms.uTime.value = time;
+          v.water.material.uniforms.uDepth.value = v.level;
           const r = Math.min(0.62, 0.22 + v.level * 0.028);
           v.water.scale.set(r, 1, r); v.water.position.set(v.p.x, v.p.y + (v.level * VE / 1000) * 2 + 0.002 * Math.sin(time * 2 + v.p.x * 30), v.p.z);
         }
         if (on !== v.wet) {
-          v.wet = on; if (on) v.ringT = time;
+          v.wet = on; v.ringT = on ? time : -1;
           for (const h of v.pts) {
             const batch = v.batches[h.type];
             batch.walls.setColorAt(h.slot, on ? mud : v.wallDry); batch.roofs.setColorAt(h.slot, on ? mudRoof : v.roofDry[h.type]);
@@ -185,7 +188,7 @@ export function buildVillages(scene, places, pathAt, terrainHeight, VE) {
           for (const batch of v.batches) if (batch.walls.instanceColor) batch.walls.instanceColor.needsUpdate = batch.roofs.instanceColor.needsUpdate = true;
         }
         const k = v.ringT < 0 ? 2 : (time - v.ringT) / 1.6;
-        if (k < 1) { v.ring.position.set(v.p.x, v.p.y + 0.02, v.p.z); v.ring.scale.set(0.15 + k * 0.9, 1, 0.15 + k * 0.9); v.ring.material.opacity = 0.9 * (1 - k); } else v.ring.material.opacity = 0;
+        if (k >= 0 && k < 1) { v.ring.position.set(v.p.x, v.p.y + 0.02, v.p.z); v.ring.scale.set(0.15 + k * 0.9, 1, 0.15 + k * 0.9); v.ring.material.opacity = 0.9 * (1 - k); } else v.ring.material.opacity = 0;
       }
     },
   };

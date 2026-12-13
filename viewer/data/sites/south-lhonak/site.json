@@ -135,10 +135,17 @@
   },
   "Dikchu": {
    "icon": "plant",
-   "tag": "Infrastructure",
-   "headline": "Power plant shut down",
-   "detail": "Teesta V (510 MW) lost Rs 1,076 crore. Two houses washed away.",
-   "source": "NHPC filing via Outlook Business; Sphere India"
+   "tag": "Impact",
+   "headline": "Rs 1,076 crore lost",
+   "detail": "Teesta V power plant shut down.",
+   "source": "NHPC filing via Outlook Business"
+  },
+  "Singhik": {
+   "icon": "people",
+   "tag": "Impact",
+   "headline": "55 dead, 74 missing",
+   "detail": "Across Sikkim, by the final survey.",
+   "source": "Sattar et al., Science 2025"
   }
  }
 }

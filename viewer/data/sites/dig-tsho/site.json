@@ -167,6 +167,13 @@
    "headline": "14 bridges lost",
    "detail": "Jubing's went 90 minutes after the first wave.",
    "source": "World Bank / ICIMOD; Bajracharya & Mool"
+  },
+  "Monjo": {
+   "icon": "bridge",
+   "tag": "Impact",
+   "headline": "14 bridges destroyed",
+   "detail": "Along the valley below the lake.",
+   "source": "Bajracharya & Mool 2009"
   }
  }
 }

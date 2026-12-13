@@ -66,15 +66,15 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
       varying vec3 vWorldPosition;
       varying vec3 vWorldNormal;
       attribute float depth;
-      uniform float uDisplayFront, uLength;
+      uniform float uDisplayFront, uLength, uTime;
       void main() {
         vUv = uv;
         vDepth = depth;
-        
         vWorldNormal = normalize(mat3(modelMatrix) * normal);
         float frontDist = (uDisplayFront - uv.y) * uLength;
         float bore = .6 * depth * .0014 * smoothstep(0.0, .04, frontDist) * (1.0 - smoothstep(.04, .6, frontDist));
-        vec3 surface = position + vec3(0.0, bore, 0.0);
+        float roll = 0.00035 * depth * sin(uv.y * uLength * 46.0 - uTime * 5.5) * (1.0 - smoothstep(0.0, .5, frontDist * 0.5 + 0.0)) * smoothstep(0.0, .1, frontDist);
+        vec3 surface = position + vec3(0.0, bore + max(roll, -0.0002), 0.0);
         vWorldPosition = (modelMatrix * vec4(surface, 1.0)).xyz;
         vec4 mvPosition = modelViewMatrix * vec4(surface, 1.0);
         gl_Position = projectionMatrix * mvPosition;
@@ -103,14 +103,16 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         float foamTex = texture2D(uFoamMap, a * 0.67 + r2 * 0.19).r;
         float sediment = texture2D(uFoamMap,
           flow * vec2(18.0, 7.0) - uTime * vec2(-0.025, 0.16) + r1 * 0.24).r;
-        vec3 water = mix(vec3(0.24, 0.155, 0.092), vec3(0.105, 0.072, 0.044), deep);
-        water = mix(water, vec3(0.43, 0.32, 0.20), smoothstep(0.25, 0.85, sediment) * 0.48);
+        vec3 water = mix(vec3(0.45, 0.30, 0.17), vec3(0.24, 0.145, 0.075), deep);
+        float streak = texture2D(uFoamMap, flow * vec2(5.0, 0.9) - uTime * vec2(0.0, 0.9)).r;   // long flow lines along the current
+        water *= 0.82 + streak * 0.32;
+        water = mix(water, vec3(0.43, 0.32, 0.20), smoothstep(0.3, 0.9, sediment) * 0.35);
         float surge = 1.0 - smoothstep(0.0, max(0.08, uWidth * 0.6), distanceToFront);
         float bankFoam = 1.0 - smoothstep(0.015, 0.19, edge);
-        float churn = clamp(surge * 0.85 + bankFoam * 0.65 + deep * 0.33, 0.0, 1.0);
-        float foam = smoothstep(0.68 - churn * 0.43, 0.94 - churn * 0.3,
-                               foamTex + r2.x * 0.08) * churn;
-        water = mix(water, vec3(0.86, 0.88, 0.83), foam);
+        float churn = clamp(surge * 0.9 + bankFoam * 0.55 + deep * 0.06, 0.0, 1.0);
+        float foam = smoothstep(0.74 - churn * 0.34, 0.95 - churn * 0.22,
+                               foamTex + r2.x * 0.08) * churn * 0.8;
+        water = mix(water, vec3(0.82, 0.76, 0.64), foam);
         // Derivatives map the sampled tangent-space ripples around river bends.
         vec3 dx = dFdx(vWorldPosition), dy = dFdy(vWorldPosition);
         vec2 ux = dFdx(vUv), uy = dFdy(vUv);
@@ -126,7 +128,13 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         float fresnel = pow(1.0 - max(dot(normal, view), 0.0), 5.0);
         water *= 0.70 + diffuse * 0.40;
         water += vec3(1.0, 0.95, 0.82) * specular * (1.0 - foam) * 0.85;
-        water = mix(water, vec3(0.62, 0.72, 0.78), fresnel * 0.18 * (1.0 - foam));
+        vec3 refl = reflect(-view, normal);
+        vec3 sky = mix(vec3(0.50, 0.54, 0.56), vec3(0.32, 0.40, 0.50), clamp(refl.y, 0.0, 1.0));   // cheap sky: pale horizon, bluer overhead
+        float schlick = 0.03 + 0.97 * fresnel;
+        water = mix(water, sky, schlick * 0.22 * (1.0 - foam));
+        float caps = smoothstep(0.55, 0.85, r2.y * 0.5 + 0.5) * smoothstep(0.3, 1.0, deep) * 0.35;   // breaking standing waves
+        water = mix(water, vec3(0.80, 0.74, 0.62), caps * (1.0 - foam));
+        water *= mix(0.72, 1.0, smoothstep(0.0, 0.22, edge));   // wet, darker banks
         float bank = smoothstep(0.0, 0.085, edge);
         float frontFade = smoothstep(0.0, 0.035 + sediment * 0.025, distanceToFront);
         float wet = smoothstep(${WET_DEPTH}, ${WET_DEPTH + 0.5}, vDepth);
