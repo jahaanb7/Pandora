@@ -5,25 +5,29 @@
 <link rel="stylesheet" href="ui/style.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 </head><body>
-<header><div><p class="eyebrow">Pandora / case study 01</p><h1>South Lhonak, Sikkim</h1><p id="status">Loading terrain…</p></div><a href="../README.md">Repository README ↗</a></header>
+<header><p class="eyebrow">South Lhonak Lake, Sikkim · retrospective test</p><a href="../README.md">README ↗</a></header>
 <main>
-<section id="scene" aria-label="Interactive terrain and modelled flood">
-<nav aria-label="Camera presets"><button data-camera="lake" aria-pressed="true">Lake</button><button data-camera="valley" aria-pressed="false">Valley</button><button data-camera="follow" aria-pressed="false">Follow flood</button></nav>
-<div class="scene-note">Copernicus GLO-30 terrain · 30 m crop / 120 m overview<br>Sentinel-1 & swath: illustrative position, not an orbit</div>
-<div id="station-labels"></div><span id="fps"></span>
+<section class="answer" aria-labelledby="question">
+<h1 id="question">Would the<br>satellites have<br>warned us?</h1>
+<p id="verdict"><span aria-hidden="true">No.</span> <span class="caption">No warning issued</span></p>
+<div class="evidence"><p id="forecast-summary"></p>
+<p>The model watched Sentinel-2 images for the ground moving. Over winter, the moraine moved less than the measurement noise (about <span class="number">0.3</span> to <span class="number">0.4 m</span>), so the model had nothing to go on and stayed at its prior.</p>
+<p>One event cannot show that this method fails or works. It shows what these data could and could not see.</p></div>
 </section>
-<aside aria-label="Forecast and modelled stations">
-<p class="eyebrow">Retrospective blind evaluation</p><h2>Blind forecast</h2>
-<p id="verdict" class="verdict"></p><p id="forecast-summary"></p>
-<canvas id="forecast" role="img" aria-label="Filter and prior probabilities over issue dates; event marker on 3 October 2023"></canvas>
-<p class="legend"><span>━ Filter</span><span>┄ Prior</span></p><p class="small">Issue-date probabilities. Event: 3 Oct 2023.<br>Chart scale adapts to the supplied probabilities.</p>
-<h2 class="stations-heading">Downstream stations</h2><p class="small">Modelled arrival and peak discharge</p>
-<table><thead><tr><th scope="col">River km</th><th scope="col">Arrival min</th><th scope="col">Peak m³/s</th></tr></thead><tbody id="stations"></tbody></table>
-<p class="small">Distances measured along the model path. Front display uses depth ≥ 0.1 m; ribbon width is illustrative (320 m, drawn wider than the 25 to 60 m model channel so it is visible).</p>
-</aside>
-</main>
-<section class="timeline" aria-label="Flood timeline"><div class="transport"><button id="play" aria-pressed="false" aria-keyshortcuts="Space">Play</button><label for="speed">Speed</label><select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select><span class="small">1× = 1 model min / second</span></div>
-<div class="scrub"><label for="time">Model time <output id="clock">00:00</output></label><input id="time" type="range" min="0" max="240" step="0.1" value="0"><div class="ticks"><span>0 min</span><span>60</span><span>120</span><span>180</span><span>240 min</span></div></div>
-<div class="metrics"><div>Front <strong id="front">—</strong></div><div>Discharge at front <strong id="discharge">—</strong></div></div></section>
-<footer>Flood is a stylised 1-D model with assumed channel width, roughness and bulking; not validated. Satellite size is exaggerated.</footer>
-<script type="module" src="main.js"></script></body></html>
+<figure class="place">
+<section id="scene" aria-label="Interactive terrain and modelled flood">
+<nav role="radiogroup" aria-label="Camera presets"><button role="radio" data-camera="lake" aria-checked="true" tabindex="0">Lake</button><button role="radio" data-camera="valley" aria-checked="false" tabindex="-1">Valley</button><button role="radio" data-camera="follow" aria-checked="false" tabindex="-1">Follow flood</button></nav>
+<div class="scene-note"><p id="status">Loading terrain…</p>Copernicus GLO-30 terrain · 30 m crop / 120 m overview<br>Sentinel-1 &amp; swath: illustrative position, not an orbit</div>
+<div id="station-labels"></div><span id="fps" hidden></span>
+</section>
+<figcaption>Flood model: one dimension, assumed channel width, roughness and sediment load; not checked against the real flood. Satellite drawn larger than life.</figcaption>
+</figure>
+<section class="stations-section" aria-labelledby="stations-heading"><h2 id="stations-heading">Flood, minutes after the breach</h2>
+<table><thead><tr><th scope="col">km</th><th scope="col">arrives</th><th scope="col">peak m³/s</th></tr></thead><tbody id="stations"></tbody></table></section>
+<section class="time-section" aria-label="Satellite observations, forecasts and flood transport">
+<div id="strip"><div class="strip-inner"><div class="strip-labels"><span>Radar passes</span><span>Clear optical</span><span>Probability<br><small>Filter / dashed prior</small></span></div>
+<canvas id="forecast" tabindex="0" role="img" aria-label="Radar and clear optical passes and forecast probabilities, March 2020 to 3 October 2023. Focus and use left and right arrows to inspect monthly forecasts."></canvas>
+<output id="forecast-tooltip" aria-live="polite" hidden></output></div></div>
+<div class="timeline"><button id="play" aria-pressed="false" aria-keyshortcuts="Space">Play</button><label for="speed">Speed</label><select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select><label for="time">Flood time</label><input id="time" type="range" min="0" max="240" step="0.1" value="0"><output id="clock">00:00</output><span>Front <strong id="front">—</strong></span><span>Discharge <strong id="discharge">—</strong></span></div>
+</section>
+</main><script type="module" src="main.js"></script></body></html>

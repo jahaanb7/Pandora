@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { formatArrival } from '../ui/panel.js';
 import { sampleFlood } from '../ui/flood.js';
 const [flood, blind, passes, weather] = await Promise.all(['flood', 'blind_results', 'passes', 'weather'].map(async name => JSON.parse(await readFile(new URL(`../data/${name}.json`, import.meta.url)))));
 const n = flood.path.x_km.length;
@@ -30,3 +31,8 @@ assert.ok(Number.isFinite(Date.parse(weather.start)));
 assert.ok(weather.temp_c.length > 0);
 for (const key of ['temp_c', 'precip_mm', 'snowfall_cm']) { assert.equal(weather[key].length, weather.temp_c.length); assert.ok(weather[key].every(Number.isFinite)); }
 console.log('PASS: four data contracts, frame interpolation, stations, and front reaches 70 km before 240 minutes.');
+
+assert.equal(formatArrival(null), '—');
+assert.equal(formatArrival(0), '0.0');
+assert.equal(formatArrival(12.345), '12.3');
+console.log('PASS: null, zero and numeric station arrivals.');

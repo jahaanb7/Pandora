@@ -5,14 +5,18 @@ import { build as buildS1 } from './models/sentinel1.js';
 import { build as buildBeam } from './models/beam.js';
 import { build as buildFlood } from './models/floodfront.js';
 import { sampleFlood } from './ui/flood.js';
-import { buildPanel } from './ui/panel.js';
+import { buildStrip } from './ui/strip.js';
+import { buildPanel, formatArrival } from './ui/panel.js';
 
-const [flood, blind] = await Promise.all(['flood', 'blind_results'].map(async name => {
+const [flood, blind, passes] = await Promise.all(['flood', 'blind_results', 'passes'].map(async name => {
   const response = await fetch(`data/${name}.json`);
   if (!response.ok) throw new Error(`Cannot load ${name}: ${response.status}`);
   return response.json();
 }));
 buildPanel(blind, flood);
+buildStrip(blind, passes);
+document.querySelector('#fps').hidden = !new URLSearchParams(location.search).has('debug');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const VE = 1.4;                                   // vertical exaggeration (shown in the HUD when != 1)
 const fetchBin = async (u, T) => new T(await (await fetch(u)).arrayBuffer());
@@ -86,9 +90,10 @@ const lake = new THREE.Vector3(((meta.lake.lon - 88) / (1 / 3600)) * (O.dx_m / O
 const sat = buildS1(THREE), beam = buildBeam(THREE), SCALE = 7, satPos = new THREE.Vector3(lake.x - 1.6, Y(LZ) + 1.5, lake.z - 0.4);
 sat.scale.setScalar(3); sat.position.copy(satPos); sat.rotation.y = 0.5; beam.scale.setScalar(SCALE);
 beam.position.set(satPos.x + 0.09 * SCALE, satPos.y - 0.1 * SCALE, satPos.z); scene.add(sat, beam);
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.02, 600);
+const camera = new THREE.PerspectiveCamera(50, viewport.clientWidth / viewport.clientHeight, 0.02, 600);
 camera.position.set(lake.x - 3.6, 3.2, lake.z + 4.2); const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.copy(lake).add(new THREE.Vector3(0.6, 0.2, -0.8)); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 0.3; controls.maxDistance = 90; controls.update();
+controls.target.copy(lake).add(new THREE.Vector3(0.6, 0.2, -0.8)); controls.enableDamping = !reducedMotion.matches;
+reducedMotion.addEventListener('change', () => { controls.enableDamping = !reducedMotion.matches; }); controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 0.3; controls.maxDistance = 90; controls.update();
 const points = flood.path.x_km.map((x, i) => new THREE.Vector3(x, Math.max(Y(flood.path.ground_m[i]), terrainHeight(x, flood.path.z_km[i])), flood.path.z_km[i]));
 // Three times the model's maximum 60 m channel width; 8 m lift in scene units.
 const floodLift = 0.008;
@@ -109,7 +114,7 @@ function followView() {
 const labels = [10, 20, 30, 40, 50, 60, 70].map(km => {
   const index = flood.path.d_km.reduce((best, d, i) => Math.abs(d - km) < Math.abs(flood.path.d_km[best] - km) ? i : best, 0);
   const element = document.createElement('span'); element.className = 'station-label';
-  element.textContent = `${km} km · ${flood.stations.arrival_min[km].toFixed(1)} min · ${Math.round(flood.stations.peak_Q_m3s[km]).toLocaleString('en')} m³/s`;
+  element.textContent = `${km} km · ${formatArrival(flood.stations.arrival_min[km])} min · ${Math.round(flood.stations.peak_Q_m3s[km]).toLocaleString('en')} m³/s`;
   document.querySelector('#station-labels').append(element);
   const marker = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#e4b87f' }));
   marker.position.copy(points[index]); scene.add(marker);
@@ -125,14 +130,26 @@ function valleyPosition() {
 }
 function setPreset(name) {
   preset = name;
-  document.querySelectorAll('[data-camera]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.camera === name)));
+  document.querySelectorAll('[data-camera]').forEach(button => {
+    button.setAttribute('aria-checked', String(button.dataset.camera === name));
+    button.tabIndex = button.dataset.camera === name ? 0 : -1;
+  });
   transition = name === 'follow' ? null : { position: name === 'lake' ? lakePosition : valleyPosition(), target: name === 'lake' ? lakeTarget : center };
 }
-document.querySelectorAll('[data-camera]').forEach(button => button.addEventListener('click', () => setPreset(button.dataset.camera)));
-controls.addEventListener('start', () => { preset = 'manual'; transition = null; document.querySelectorAll('[data-camera]').forEach(button => button.setAttribute('aria-pressed', 'false')); });
+const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+cameraButtons.forEach((button, index) => {
+  button.addEventListener('click', () => setPreset(button.dataset.camera));
+  button.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : 2)) % 3;
+    cameraButtons[next].focus(); setPreset(cameraButtons[next].dataset.camera);
+  });
+});
+controls.addEventListener('start', () => { preset = 'manual'; transition = null; document.querySelectorAll('[data-camera]').forEach(button => button.setAttribute('aria-checked', 'false')); });
 new ResizeObserver(() => {
   camera.aspect = viewport.clientWidth / viewport.clientHeight; camera.updateProjectionMatrix();
-  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+  renderer.setSize(viewport.clientWidth, viewport.clientHeight, false);
   if (preset === 'valley') setPreset('valley');
 }).observe(viewport);
 
@@ -167,7 +184,7 @@ renderer.setAnimationLoop((ms) => {
   // Clamped path distances keep the destination fixed once the front reaches the end.
   const destination = preset === 'follow' ? followView() : transition;
   if (destination) {
-    const ease = 1 - Math.exp(-dt * 4);
+    const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-dt * 4);
     camera.position.lerp(destination.position, ease); controls.target.lerp(destination.target, ease);
     if (preset !== 'follow' && camera.position.distanceTo(destination.position) < 0.001) transition = null;
   }
