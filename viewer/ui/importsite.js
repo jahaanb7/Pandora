@@ -5,7 +5,7 @@ function loadLibrary() {
   if (globalThis.GeoTIFF) return Promise.resolve();
   return library ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = new URL('../node_modules/geotiff/dist-browser/geotiff.js', import.meta.url).href;
+    script.src = new URL('../vendor/geotiff/geotiff.js', import.meta.url).href;
     script.onload = resolve;
     script.onerror = () => { library = null; script.remove(); reject(new Error('The local GeoTIFF reader could not load.')); };
     document.head.append(script);

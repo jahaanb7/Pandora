@@ -43,13 +43,12 @@ You need Node.js 18 or newer and Python 3.10 or newer.
 ```bash
 git clone https://github.com/jahaanb7/Pandora.git
 cd Pandora/viewer
-npm install
 python3 -m http.server 8080
 ```
 
 Open http://localhost:8080. Use `?site=bhote-koshi`, `?site=dig-tsho` or `?site=south-lhonak` to pick a flood.
 
-The viewer data is already in `viewer/data/`, so the steps above are all you need to run it.
+The viewer data is already in `viewer/data/` and three.js and geotiff.js are copied into `viewer/vendor/`, so the steps above are all you need. `viewer/` is a static site: deploy it to any static host with `viewer` as the root folder and no build command. Run `npm install && npm run vendor` to update the vendored libraries.
 
 ### Tests
 

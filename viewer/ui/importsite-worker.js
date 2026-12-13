@@ -1,5 +1,5 @@
 // Classic worker keeps the installed UMD reader local; all raster and routing work stays off the UI thread.
-importScripts('../node_modules/geotiff/dist-browser/geotiff.js');
+importScripts('../vendor/geotiff/geotiff.js');
 const moduleReady = import('./importsite.js');
 let dem, overview;
 self.onmessage = async ({ data }) => {
