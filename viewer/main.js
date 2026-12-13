@@ -317,24 +317,43 @@ const rows = places.map(p => { const li = document.createElement('li'), l = labe
 const alertIn = $('#alert'), evacIn = $('#evac');
 // ---------- sensors: warning time starts when a river sensor trips ----------
 let sensors = [{ km: 1 }], placing = false;
+const sensPin = annotations();
 const warnOf = p => warning(p, sensors);
 function refreshSensors() { for (const s of sensors) s.trip = tripTime(flood, s.km); }
 const mastGroup = new THREE.Group(); mastGroup.name = 'sensors';
-const mastGeo = new THREE.CylinderGeometry(0.004, 0.006, 0.16, 6).translate(0, 0.08, 0), mastMat = new THREE.MeshStandardMaterial({ color: '#dfe8ef', roughness: 0.6 });
-const headGeo = new THREE.BoxGeometry(0.03, 0.02, 0.02).translate(0, 0.17, 0), ringGeo = new THREE.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2);
-function buildMasts() {
-  for (const c of [...mastGroup.children]) { mastGroup.remove(c); c.children.forEach(k => k.material !== mastMat && k.material?.dispose?.()); }
-  for (const s of sensors) {
-    const p = pathAt(s.km), side = pathAt(Math.min(s.km + 0.3, flood.path.d_km.at(-1))), nx = -(side.z - p.z), nz = side.x - p.x, l = Math.hypot(nx, nz) || 1;
-    const x = p.x + nx / l * 0.12, z = p.z + nz / l * 0.12, g = new THREE.Group(); g.position.set(x, terrainHeight(x, z), z);
-    g.add(new THREE.Mesh(mastGeo, mastMat), new THREE.Mesh(headGeo, new THREE.MeshStandardMaterial({ color: '#8fd0ff', emissive: '#2f7be0', emissiveIntensity: 0.4 })));
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#8fd0ff', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); ring.position.y = 0.01; ring.scale.setScalar(0.08); g.add(ring);
-    g.userData = { s, ring }; mastGroup.add(g);
-  }
+// A river-level station: concrete footing, steel pole, an arm out over the water carrying a radar level gauge,
+// a tilted solar panel, a radio antenna and a status light. Drawn about 4x life size so it reads from the valley view.
+const SM = { steel: new THREE.MeshStandardMaterial({ color: '#cfd8df', metalness: 0.6, roughness: 0.35 }), conc: new THREE.MeshStandardMaterial({ color: '#8b9096', roughness: 0.9 }),
+  box: new THREE.MeshStandardMaterial({ color: '#eef3f6', roughness: 0.5 }), panel: new THREE.MeshStandardMaterial({ color: '#16324f', metalness: 0.4, roughness: 0.25, emissive: '#0b1c2e' }),
+  lamp: new THREE.MeshStandardMaterial({ color: '#8fd0ff', emissive: '#8fd0ff', emissiveIntensity: 1.2 }), rec: new THREE.MeshStandardMaterial({ color: '#8fd0ff', emissive: '#2f7be0', emissiveIntensity: 0.5, roughness: 0.4 }) };
+const SG = { foot: new THREE.CylinderGeometry(0.012, 0.016, 0.01, 10).translate(0, 0.005, 0), pole: new THREE.CylinderGeometry(0.0032, 0.004, 0.11, 8).translate(0, 0.06, 0),
+  arm: new THREE.BoxGeometry(0.07, 0.004, 0.004).translate(0.035, 0, 0), gauge: new THREE.BoxGeometry(0.012, 0.014, 0.012), cab: new THREE.BoxGeometry(0.014, 0.02, 0.01),
+  panel: new THREE.BoxGeometry(0.03, 0.0015, 0.022), ant: new THREE.CylinderGeometry(0.0009, 0.0009, 0.04, 5).translate(0, 0.02, 0), lamp: new THREE.SphereGeometry(0.0045, 10, 8),
+  ring: new THREE.RingGeometry(0.85, 1, 48).rotateX(-Math.PI / 2) };
+function stationModel(rec) {
+  const g = new THREE.Group(), add = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); g.add(o); return o; };
+  add(SG.foot, SM.conc, 0, 0, 0); add(SG.pole, SM.steel, 0, 0, 0); add(SG.arm, SM.steel, 0, 0.1, 0);
+  add(SG.gauge, rec ? SM.rec : SM.box, 0.068, 0.092, 0); add(SG.cab, SM.box, 0, 0.04, 0.007);
+  const p = add(SG.panel, SM.panel, -0.004, 0.122, 0); p.rotation.x = -0.6; add(SG.ant, SM.steel, 0.004, 0.12, -0.006);
+  const lamp = add(SG.lamp, SM.lamp, 0, 0.165, 0); g.userData.lamp = lamp; return g;
 }
-function tickMasts() {
-  for (const g of mastGroup.children) { const { s, ring } = g.userData, k = s.trip == null ? -1 : (minute - s.trip) / 1.5;
-    if (k >= 0 && k < 1) { ring.scale.setScalar(0.08 + k * 0.7); ring.material.opacity = 0.9 * (1 - k); } else { ring.scale.setScalar(0.08); ring.material.opacity = k >= 1 ? 0.35 : 0.85; } }
+function buildMasts() {
+  for (const c of [...mastGroup.children]) { mastGroup.remove(c); c.traverse(k => { if (k.material && !Object.values(SM).includes(k.material)) k.material.dispose(); }); }
+  sensors.forEach((s, i) => {
+    const p = pathAt(s.km), q = pathAt(Math.min(s.km + 0.3, flood.path.d_km.at(-1))), nx = -(q.z - p.z), nz = q.x - p.x, l = Math.hypot(nx, nz) || 1;
+    const x = p.x + nx / l * 0.27, z = p.z + nz / l * 0.27, g = stationModel(s.rec); g.scale.setScalar(4); g.position.set(x, terrainHeight(x, z) - 0.004, z);
+    g.rotation.y = Math.atan2(nz / l, -nx / l);                                // arm points across to the river
+    const ring = new THREE.Mesh(SG.ring, new THREE.MeshBasicMaterial({ color: '#8fd0ff', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+    ring.position.set(p.x, terrainHeight(p.x, p.z) + 0.02, p.z); ring.scale.setScalar(0.12); mastGroup.add(ring);
+    g.userData = { s, ring, lamp: g.userData.lamp, i }; mastGroup.add(g);
+  });
+  sensPin.show(sensors.map((s, i) => ({ get: () => s.at, text: `${s.rec ? 'Recommended' : 'Sensor'} ${i + 1}`, sub: `km ${s.km.toFixed(1)} · trips at ${s.trip == null ? '—' : Math.round(s.trip)} min` })));
+  for (const g of mastGroup.children) if (g.userData.s) { g.userData.s.at = g.position.clone().add(new THREE.Vector3(0, 0.68, 0)); }
+}
+function tickMasts(t) {
+  for (const g of mastGroup.children) { if (!g.userData.s) continue; const { s, ring, lamp } = g.userData, k = s.trip == null ? -1 : (minute - s.trip) / 1.5;
+    lamp.scale.setScalar(k >= 0 && k < 6 ? 1 + 0.6 * Math.abs(Math.sin(t * 6)) : 1 + 0.25 * Math.sin(t * 2));
+    if (k >= 0 && k < 1) { ring.scale.setScalar(0.12 + k * 0.9); ring.material.opacity = 0.9 * (1 - k); } else { ring.scale.setScalar(0.12); ring.material.opacity = k >= 1 ? 0.35 : 0.85; } }
 }
 function renderSensors() {
   sensors.sort((a, b) => a.km - b.km);
@@ -378,7 +397,7 @@ $('#csv').addEventListener('click', () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' })); a.download = `tsho-${SITE}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 $('#vol-out').textContent = `${base.V_w_Mm3} Mm³`; $('#rough-out').textContent = base.n.toFixed(3); $('#cv-out').textContent = `${Math.round(base.Cv * 100)} %`; $('#th-out').textContent = `${Number(base.T_h).toFixed(1)} h`; $('#ws-out').textContent = `×${Number(base.wscale).toFixed(2)}`; scene.add(mastGroup); refreshSensors(); buildMasts(); renderSensors(); plan();
-$('#s-suggest').addEventListener('click', () => { sensors = suggest(flood, places, Number(alertIn.value) + Number(evacIn.value)).map(s => ({ km: s.km })); sensorsChanged(); });
+$('#s-suggest').addEventListener('click', () => { sensors = suggest(flood, places, Number(alertIn.value) + Number(evacIn.value)).map(s => ({ km: s.km, rec: true })); sensorsChanged(); setPreset('sensors'); });
 $('#s-clear').addEventListener('click', () => { sensors = []; sensorsChanged(); });
 $('#s-place').addEventListener('click', e => { placing = !placing; e.currentTarget.setAttribute('aria-pressed', String(placing)); e.currentTarget.textContent = placing ? 'Click the river' : 'Place on map'; });
 alertIn.addEventListener('input', renderSensors); evacIn.addEventListener('input', renderSensors);
@@ -432,7 +451,7 @@ function layout() {
 function openTab(name) {
   if (tab === name && !panel.classList.contains('closed')) return closePanel();
   tab = name; panel.classList.remove('closed'); $$('[data-panel]').forEach(s => { s.hidden = s.dataset.panel !== name; }); panel.classList.toggle('wide', name === 'numbers');
-  $$('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); panel.scrollTop = 0; layout(); if (name === 'numbers') drawCharts();
+  $$('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); panel.scrollTop = 0; layout(); if (name === 'numbers') drawCharts(); if (name === 'sensors') { setWatching(false); setPreset('sensors'); }
 }
 function closePanel() { panel.classList.add('closed'); $$('[data-tab]').forEach(b => b.setAttribute('aria-pressed', 'false')); layout(); }
 $$('[data-tab]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab))); $('#panel-close').addEventListener('click', closePanel);
@@ -683,6 +702,13 @@ renderer.setAnimationLoop(ms => {
   else if (preset === 'lakeclose') { viewPosition.copy(lakeOffset).multiplyScalar(0.5).add(lakeTarget); viewTarget.copy(lakeTarget); view.fov = 42; }
   else if (preset === 'sat') { viewPosition.copy(sat.position).add(viewOffset.set(1.5, 0.85, 1.5)); viewTarget.copy(sat.position).add(viewOffset.set(0.25, 0, -0.25)); view.fov = 40; }
   else if (preset === 'top') dest = topCache;
+  else if (preset === 'sensors') { const s0 = sensors[0], st = mastGroup.children.find(g => g.userData.s === s0);
+    if (st) { const p = pathAt(s0.km), q = pathAt(Math.min(s0.km + 1.5, flood.path.d_km.at(-1))), fx = q.x - p.x, fz = q.z - p.z, fl = Math.hypot(fx, fz) || 1;
+      const nx = st.position.x - p.x, nz = st.position.z - p.z, nl = Math.hypot(nx, nz) || 1, D = 2.6;
+      viewTarget.copy(st.position); viewTarget.y += 0.3;
+      viewPosition.set(st.position.x + nx / nl * D * 0.3 - fx / fl * D * 0.95, st.position.y + D * 0.62, st.position.z + nz / nl * D * 0.3 - fz / fl * D * 0.95);
+      const rx = -(viewTarget.z - viewPosition.z), rz = viewTarget.x - viewPosition.x, rl = Math.hypot(rx, rz) || 1, shift = innerWidth > 900 ? D * 0.24 : 0;
+      viewTarget.x -= rx / rl * shift; viewTarget.z -= rz / rl * shift; view.fov = 42; } else dest = null; }
   else if ((preset === 'focus' && focus) || preset === 'watch') {
     const active = preset === 'watch' ? dir.active(minute) : null;
     let label = null;
@@ -734,7 +760,7 @@ renderer.setAnimationLoop(ms => {
   if (SAT_ON) {
     satAngle += dt * 0.14; const R = 2.7;
     sat.position.set(lake.x + Math.cos(satAngle) * R, Y(LZ) + 1.9 + Math.sin(satAngle * 2) * 0.12, lake.z + Math.sin(satAngle) * R); sat.rotation.y = -satAngle + Math.PI; sat.rotation.z = Math.sin(satAngle * 3) * 0.06;
-    sat.visible = !watching && preset !== 'follow' && preset !== 'focus' && preset !== 'top';
+    sat.visible = !watching && preset !== 'follow' && preset !== 'focus' && preset !== 'top' && preset !== 'sensors';
     const s = projected.copy(sat.position).project(camera), sx = Math.round((s.x + 1) * innerWidth / 2), sy = Math.round((1 - s.y) * innerHeight / 2), behind = s.z > 1 || s.z < -1 || sx < 20 || sx > innerWidth - 20 || sy < 70 || sy > innerHeight - 90;
     let hide = !sat.visible || !satCard.hidden || behind;
     if (!hide) for (const r of glassRects) if (r.visible && sx > r.left - 20 && sx < r.right + 20 && sy > r.top - 20 && sy < r.bottom + 20) { hide = true; break; }
@@ -742,7 +768,8 @@ renderer.setAnimationLoop(ms => {
     if (!hide && (satX !== sx || satY !== sy)) { satX = sx; satY = sy; satPin.style.transform = `translate3d(${sx}px,${sy - 34}px,0) translate(-50%,-100%)`; }
 
   }
-  tickMasts();
+  tickMasts(performance.now() / 1000);
+  sensPin.layer.hidden = !(tab === 'sensors' && !panel.classList.contains('closed')) || !slidesEl.hidden; if (!sensPin.layer.hidden) sensPin.update(camera, innerWidth, innerHeight);
   if (!slidesEl.hidden) annos.update(camera, innerWidth, innerHeight);
   if (srcPin) { const on = slidesEl.hidden && (preset === 'lake' || preset === 'valley'); srcPin.layer.hidden = !on; if (on) srcPin.update(camera, innerWidth, innerHeight); }
   renderer.render(scene, camera);

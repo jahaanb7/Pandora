@@ -266,3 +266,5 @@ details.src{margin:0}details.src summary{cursor:pointer;font:600 14px var(--sans
 .s-actions .btn{padding-inline:16px}
 .anno.flip b{left:auto;right:-8px;transform-origin:calc(100% - 8px) 100%}
 .satcard .sat-sub{margin:-6px 0 4px;font:500 13px var(--mono);color:var(--lime)}
+.annos{z-index:6}
+#panel{z-index:25}
