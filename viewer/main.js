@@ -3,6 +3,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { build as buildS1 } from './models/sentinel1.js';
 import { build as buildBeam } from './models/beam.js';
+import { build as buildFlood } from './models/floodfront.js';
+import { sampleFlood } from './ui/flood.js';
+import { buildPanel } from './ui/panel.js';
+
+const [flood, blind] = await Promise.all(['flood', 'blind_results'].map(async name => {
+  const response = await fetch(`data/${name}.json`);
+  if (!response.ok) throw new Error(`Cannot load ${name}: ${response.status}`);
+  return response.json();
+}));
+buildPanel(blind, flood);
 
 const VE = 1.4;                                   // vertical exaggeration (shown in the HUD when != 1)
 const fetchBin = async (u, T) => new T(await (await fetch(u)).arrayBuffer());
@@ -35,11 +45,11 @@ function buildMesh(H, rows, cols, dx, dy, x0, z0, skipRect) {
 }
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
+const viewport = document.querySelector('#scene');
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); viewport.appendChild(renderer.domElement);
+renderer.domElement.setAttribute('aria-label', 'Terrain, lake, illustrative satellite and modelled flood');
 const scene = new THREE.Scene();
-const sky = document.createElement('canvas'); sky.width = 4; sky.height = 256; const sg = sky.getContext('2d'), gr = sg.createLinearGradient(0, 0, 0, 256);
-gr.addColorStop(0, '#2c5a8f'); gr.addColorStop(0.55, '#9ec3e3'); gr.addColorStop(1, '#dfe9f1'); sg.fillStyle = gr; sg.fillRect(0, 0, 4, 256);
-scene.background = new THREE.CanvasTexture(sky); scene.fog = new THREE.FogExp2(0xcfdde9, 0.011);
+scene.background = new THREE.Color('#8297a5');
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-6, 5, -4); scene.add(sun, new THREE.HemisphereLight(0xbcd4ee, 0x5a5648, 0.9));
 
 const ov0 = [0, 0], crop0 = [(C.tile_col0 * C.dx_m) / 1000, (C.tile_row0 * C.dy_m) / 1000];
@@ -62,14 +72,83 @@ const lake = new THREE.Vector3(((meta.lake.lon - 88) / (1 / 3600)) * (O.dx_m / O
 
 // Sentinel-1 radar satellite with its side-looking swath (satellite size exaggerated; position illustrative, not an orbit)
 const sat = buildS1(THREE), beam = buildBeam(THREE), SCALE = 7, satPos = new THREE.Vector3(lake.x - 1.6, Y(LZ) + 1.5, lake.z - 0.4);
-sat.position.copy(satPos); sat.rotation.y = 0.5; beam.scale.setScalar(SCALE);
+sat.scale.setScalar(3); sat.position.copy(satPos); sat.rotation.y = 0.5; beam.scale.setScalar(SCALE);
 beam.position.set(satPos.x + 0.09 * SCALE, satPos.y - 0.1 * SCALE, satPos.z); scene.add(sat, beam);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.02, 600);
 camera.position.set(lake.x - 3.6, 3.2, lake.z + 4.2); const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(lake).add(new THREE.Vector3(0.6, 0.2, -0.8)); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 0.3; controls.maxDistance = 90; controls.update();
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const points = flood.path.x_km.map((x, i) => new THREE.Vector3(x, Y(flood.path.ground_m[i]) + 0.012, flood.path.z_km[i]));
+// Display width is illustrative; centre elevations and depth scale retain the terrain conversion.
+const ribbon = buildFlood(THREE, points, 0.16); scene.add(ribbon);
+const labels = [10, 20, 30, 40, 50, 60, 70].map(km => {
+  const index = flood.path.d_km.reduce((best, d, i) => Math.abs(d - km) < Math.abs(flood.path.d_km[best] - km) ? i : best, 0);
+  const element = document.createElement('span'); element.className = 'station-label';
+  element.textContent = `${km} km · ${flood.stations.arrival_min[km].toFixed(1)} min · ${Math.round(flood.stations.peak_Q_m3s[km]).toLocaleString('en')} m³/s`;
+  document.querySelector('#station-labels').append(element);
+  const marker = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#e4b87f' }));
+  marker.position.copy(points[index]); scene.add(marker);
+  return { element, point: points[index] };
+});
+const bounds = new THREE.Box3().setFromPoints(points), center = bounds.getCenter(new THREE.Vector3());
+let preset = 'lake', transition = null;
+const lakePosition = camera.position.clone(), lakeTarget = controls.target.clone();
+function valleyPosition() {
+  const size = bounds.getSize(new THREE.Vector3());
+  const distance = Math.max(size.z, size.x / camera.aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.3;
+  return center.clone().add(new THREE.Vector3(0, distance, distance * 0.3));
+}
+function setPreset(name) {
+  preset = name;
+  document.querySelectorAll('[data-camera]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.camera === name)));
+  transition = name === 'follow' ? null : { position: name === 'lake' ? lakePosition : valleyPosition(), target: name === 'lake' ? lakeTarget : center };
+}
+document.querySelectorAll('[data-camera]').forEach(button => button.addEventListener('click', () => setPreset(button.dataset.camera)));
+controls.addEventListener('start', () => { preset = 'manual'; transition = null; document.querySelectorAll('[data-camera]').forEach(button => button.setAttribute('aria-pressed', 'false')); });
+new ResizeObserver(() => {
+  camera.aspect = viewport.clientWidth / viewport.clientHeight; camera.updateProjectionMatrix();
+  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+  if (preset === 'valley') setPreset('valley');
+}).observe(viewport);
 
-document.getElementById('status').textContent = `lake ${meta.lake.area_km2} km² in the DEM (lake level ${Math.round(LZ)} m); vertical exaggeration ${VE}×`;
-let frames = 0, t0 = performance.now(); window.__fps = 0; window.__ready = true;
-renderer.setAnimationLoop((ms) => { const ts = ms / 1000; sat.userData.update?.(ts); beam.userData.update?.(ts); controls.update(); renderer.render(scene, camera);
-  frames++; const t = performance.now(); if (t - t0 > 1000) { window.__fps = Math.round((frames * 1000) / (t - t0)); document.getElementById('fps').textContent = window.__fps + ' fps'; frames = 0; t0 = t; } });
+const slider = document.querySelector('#time'), play = document.querySelector('#play');
+let minute = 0, playing = false, sample;
+function setPlaying(value) { playing = value; play.textContent = value ? 'Pause' : 'Play'; play.setAttribute('aria-pressed', String(value)); }
+function toggle() { if (minute >= 240) minute = 0; setPlaying(!playing); updateFlood(); }
+play.addEventListener('click', toggle);
+document.addEventListener('keydown', event => {
+  if (event.code === 'Space' && !event.repeat && !event.target.closest('button,input,select,a,textarea')) { event.preventDefault(); toggle(); }
+});
+slider.addEventListener('input', () => { minute = Number(slider.value); updateFlood(); });
+function updateFlood() {
+  sample = sampleFlood(flood, minute);
+  ribbon.userData.setDepths(sample.h, VE / 1000);
+  ribbon.userData.setFront(ribbon.userData.frontAtCell(sample.front));
+  slider.value = minute;
+  const seconds = Math.round(minute * 60);
+  document.querySelector('#clock').textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  slider.setAttribute('aria-valuetext', `${minute.toFixed(1)} model minutes`);
+  document.querySelector('#front').textContent = sample.front < 0 ? 'Dry' : `${sample.distance.toFixed(1)} km`;
+  document.querySelector('#discharge').textContent = sample.front < 0 ? '—' : `${Math.round(sample.Q[sample.front]).toLocaleString('en')} m³/s`;
+}
+updateFlood();
+document.getElementById('status').textContent = `Lake ${meta.lake.area_km2} km² · elevation ${Math.round(LZ)} m · vertical exaggeration ${VE}× · modelled flood`;
+let frames = 0, t0 = performance.now(), previous = null; window.__fps = 0; window.__ready = true;
+renderer.setAnimationLoop((ms) => {
+  const dt = previous === null ? 0 : Math.min((ms - previous) / 1000, 0.1); previous = ms;
+  if (playing) { minute = Math.min(240, minute + dt * Number(document.querySelector('#speed').value)); if (minute >= 240) setPlaying(false); updateFlood(); }
+  sat.userData.update?.(ms / 1000); beam.userData.update?.(ms / 1000); ribbon.userData.update(ms / 1000);
+  const destination = preset === 'follow' ? { target: points[Math.max(0, sample.front)], position: points[Math.max(0, sample.front)].clone().add(new THREE.Vector3(-3, 4, 5)) } : transition;
+  if (destination) {
+    const ease = 1 - Math.exp(-dt * 4);
+    camera.position.lerp(destination.position, ease); controls.target.lerp(destination.target, ease);
+    if (preset !== 'follow' && camera.position.distanceTo(destination.position) < 0.001) transition = null;
+  }
+  controls.update();
+  for (const { element, point } of labels) {
+    const screen = point.clone().project(camera);
+    element.hidden = preset === 'lake' || screen.z < -1 || screen.z > 1 || Math.abs(screen.x) > 0.95 || Math.abs(screen.y) > 0.95;
+    element.style.left = `${(screen.x + 1) * viewport.clientWidth / 2}px`; element.style.top = `${(1 - screen.y) * viewport.clientHeight / 2}px`;
+  }
+  renderer.render(scene, camera);
+  frames++; const t = performance.now(); if (t - t0 > 1000) { window.__fps = Math.round((frames * 1000) / (t - t0)); document.getElementById('fps').textContent = window.__fps + ' fps'; frames = 0; t0 = t; }
+});

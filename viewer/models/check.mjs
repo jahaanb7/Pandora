@@ -72,6 +72,15 @@ const uv = flood.children[0].geometry.getAttribute('uv');
 assert.equal(uv.getY(0), 0);
 assert.equal(uv.getY(uv.count - 1), 1);
 for (let i = 2; i < uv.count; i += 2) assert.ok(uv.getY(i) > uv.getY(i - 2));
+flood.userData.setDepths([0, 1, 2, 3], 0.0014);
+const pos = flood.children[0].geometry.attributes.position;
+for (let i = 0; i < path.length; i++) {
+  assert.ok(Math.abs(pos.getY(i * 2) - (path[i].y + i * 0.0014)) < 1e-8);
+  assert.equal(flood.children[0].geometry.attributes.depth.getX(i * 2), i);
+}
+assert.throws(() => flood.userData.setDepths([1], 0.0014), TypeError);
+assert.equal(flood.userData.frontAtCell(-1), 0);
+assert.equal(flood.userData.frontAtCell(path.length - 1), 1);
 for (const group of models) {
   const geometries = new Set(), materials = new Set(), textures = new Set();
   group.traverse(object => {

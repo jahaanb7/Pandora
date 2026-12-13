@@ -1,16 +1,29 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Pandora viewer</title>
+<html lang="en"><head><meta charset="utf-8"><title>Pandora · South Lhonak</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-  html,body{margin:0;height:100%;background:#0b1118;overflow:hidden;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;color:#e8eef4}
-  canvas{display:block}
-  #hud{position:fixed;left:16px;top:14px;font-size:13px;line-height:1.45;pointer-events:none;text-shadow:0 1px 3px #000a}
-  #hud b{font-size:15px;letter-spacing:.02em}
-  #fps{position:fixed;right:14px;top:12px;font:12px ui-monospace,Menlo,monospace;opacity:.7}
-</style>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="ui/style.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 </head><body>
-<div id="hud"><b>South Lhonak, Sikkim</b><br>Real Copernicus GLO-30 terrain: 30 m crop inside a 120 m overview of tile N27 E088<br><span id="status">loading terrain…</span></div>
-<div id="fps"></div>
-<script type="module" src="main.js"></script>
-</body></html>
+<header><div><p class="eyebrow">Pandora / case study 01</p><h1>South Lhonak, Sikkim</h1><p id="status">Loading terrain…</p></div><a href="../README.md">Repository README ↗</a></header>
+<main>
+<section id="scene" aria-label="Interactive terrain and modelled flood">
+<nav aria-label="Camera presets"><button data-camera="lake" aria-pressed="true">Lake</button><button data-camera="valley" aria-pressed="false">Valley</button><button data-camera="follow" aria-pressed="false">Follow flood</button></nav>
+<div class="scene-note">Copernicus GLO-30 terrain · 30 m crop / 120 m overview<br>Sentinel-1 & swath: illustrative position, not an orbit</div>
+<div id="station-labels"></div><span id="fps"></span>
+</section>
+<aside aria-label="Forecast and modelled stations">
+<p class="eyebrow">Retrospective blind evaluation</p><h2>Blind forecast</h2>
+<p id="verdict" class="verdict"></p><p id="forecast-summary"></p>
+<canvas id="forecast" role="img" aria-label="Filter and prior probabilities over issue dates; event marker on 3 October 2023"></canvas>
+<p class="legend"><span>━ Filter</span><span>┄ Prior</span></p><p class="small">Issue-date probabilities. Event: 3 Oct 2023.<br>Chart scale adapts to the supplied probabilities.</p>
+<h2 class="stations-heading">Downstream stations</h2><p class="small">Modelled arrival and peak discharge</p>
+<table><thead><tr><th scope="col">River km</th><th scope="col">Arrival min</th><th scope="col">Peak m³/s</th></tr></thead><tbody id="stations"></tbody></table>
+<p class="small">Distances measured along the model path. Front display uses depth ≥ 0.1 m; ribbon width is illustrative (160 m).</p>
+</aside>
+</main>
+<section class="timeline" aria-label="Flood timeline"><div class="transport"><button id="play" aria-pressed="false" aria-keyshortcuts="Space">Play</button><label for="speed">Speed</label><select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select><span class="small">1× = 1 model min / second</span></div>
+<div class="scrub"><label for="time">Model time <output id="clock">00:00</output></label><input id="time" type="range" min="0" max="240" step="0.1" value="0"><div class="ticks"><span>0 min</span><span>60</span><span>120</span><span>180</span><span>240 min</span></div></div>
+<div class="metrics"><div>Front <strong id="front">—</strong></div><div>Discharge at front <strong id="discharge">—</strong></div></div></section>
+<footer>Flood is a stylised 1-D model with assumed channel width, roughness and bulking; not validated. Satellite size is exaggerated.</footer>
+<script type="module" src="main.js"></script></body></html>

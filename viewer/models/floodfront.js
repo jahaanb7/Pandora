@@ -40,6 +40,7 @@ export function build(THREE, pathPoints, width) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('depth', new THREE.Float32BufferAttribute(new Array(points.length * 2).fill(1), 1));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const uniforms = {
@@ -51,14 +52,18 @@ export function build(THREE, pathPoints, width) {
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     vertexShader: `
       varying vec2 vUv;
+      varying float vDepth;
+      attribute float depth;
       void main() {
         vUv = uv;
+        vDepth = depth;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: `
       uniform float uTime, uFront, uLength, uWidth;
       varying vec2 vUv;
+      varying float vDepth;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
@@ -67,7 +72,7 @@ export function build(THREE, pathPoints, width) {
                    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y);
       }
       void main() {
-        if (uFront <= 0.0 || vUv.y > uFront) discard;
+        if (uFront <= 0.0 || vUv.y > uFront || vDepth < 0.1) discard;
         vec2 p = vec2(vUv.x * uWidth, vUv.y * uLength) / max(uWidth, 0.000001);
         vec2 flow = vec2(p.x * 7.0, p.y * 4.0 - uTime * 0.65);
         float sediment = 0.65 * noise(flow) + 0.35 * noise(flow * 2.7);
@@ -98,5 +103,18 @@ export function build(THREE, pathPoints, width) {
     if (!Number.isFinite(s)) throw new TypeError('Front must be finite.');
     uniforms.uFront.value = THREE.MathUtils.clamp(s, 0, 1);
   };
+  group.userData.setDepths = (depths, metresToScene) => {
+    if (depths.length !== points.length || !depths.every(v => Number.isFinite(v) && v >= 0) || !Number.isFinite(metresToScene) || metresToScene <= 0) {
+      throw new TypeError('Depths must match the path and use a positive scene scale.');
+    }
+    for (let i = 0; i < points.length; i++) for (let side = 0; side < 2; side++) {
+      geometry.attributes.position.setY(i * 2 + side, points[i].y + depths[i] * metresToScene);
+      geometry.attributes.depth.setX(i * 2 + side, depths[i]);
+    }
+    geometry.attributes.position.needsUpdate = true;
+    geometry.attributes.depth.needsUpdate = true;
+    geometry.computeBoundingSphere();
+  };
+  group.userData.frontAtCell = i => i < 0 ? 0 : lengths[Math.min(i, points.length - 1)] / total;
   return group;
 }
