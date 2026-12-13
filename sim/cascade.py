@@ -14,12 +14,13 @@ def load_path(fn, dx_m=200.0):
     zs = np.minimum.accumulate(zs)                                                                                                       # river never runs uphill
     return dict(x=x, z=zs, lat=np.interp(x, d, lat), lon=np.interp(x, d, lon))
 
-def route(path, V_w, T_s, n=0.07, Cv=0.4, width=None, t_end_s=4 * 3600, stations_km=(10, 20, 30, 40, 50, 60, 70), q_min=1.0):
+def route(path, V_w, T_s, n=0.07, Cv=0.4, width=None, t_end_s=4 * 3600, stations_km=(10, 20, 30, 40, 50, 60, 70), q_min=1.0, snap_every_s=None):
     """Returns dict with arrival times (first Q>q_min m3/s), peak water discharge, peak depth, and mass-balance error. Water volume is conserved (checked)."""
     x, z = path["x"], path["z"]; N = len(x); dx = x[1] - x[0]; width = width or defaults["width_m"]
     B = np.array([width(zz) for zz in z]); S0 = np.maximum(-np.gradient(z, dx), 1e-4); h = np.full(N, 1e-3)
     Qp = 2 * V_w / T_s                                                                                                  # triangular hydrograph, peak at T/2
     def qin(t): return Qp * (t / (T_s / 2) if t < T_s / 2 else max(0.0, 2 - t / (T_s / 2)))
+    snaps = []; next_snap = 0.0
     t = 0.0; arr = {s: None for s in stations_km}; peak = {s: 0.0 for s in stations_km}; hpeak = {s: 0.0 for s in stations_km}
     idx = {s: int(s * 1000 / dx) for s in stations_km if int(s * 1000 / dx) < N}; inflow = 0.0; outflow = 0.0
     while t < t_end_s:
@@ -30,10 +31,11 @@ def route(path, V_w, T_s, n=0.07, Cv=0.4, width=None, t_end_s=4 * 3600, stations
         Qf = np.empty(N + 1); Qf[0] = Q[0]; Qf[1:N] = Q[:-1]; Qf[N] = Q[-1]                                              # upwind (flow is downstream)
         Qf[1:N] = np.minimum(Qf[1:N], h[:-1] * B[:-1] * dx / dt + 0)                                                      # cannot move more than the cell holds
         h = np.maximum(h + dt * (Qf[:-1] - Qf[1:]) / (B * dx), 1e-3); inflow += Qf[0] * dt; outflow += Qf[N] * dt; t += dt
+        if snap_every_s and t >= next_snap: snaps.append((t, h.copy(), Q.copy())); next_snap += snap_every_s
         for s, i in idx.items():
             if Q[i] > q_min and arr[s] is None: arr[s] = t
             peak[s] = max(peak[s], float(Q[i])); hpeak[s] = max(hpeak[s], float(h[i]))
     stored = float(np.sum(h * B * dx)) - float(np.sum(np.full(N, 1e-3) * B * dx))
     err = (inflow - outflow - stored) / max(inflow, 1.0)
     return dict(arrival_min={s: None if v is None else v / 60 for s, v in arr.items()}, peak_Q_m3s={s: v for s, v in peak.items() if s in idx}, peak_h_m={s: v for s, v in hpeak.items() if s in idx},
-                peak_Q_bulked={s: v / (1 - Cv) for s, v in peak.items() if s in idx}, mass_balance_rel_error=float(err), inflow_Mm3=inflow / 1e6)
+                peak_Q_bulked={s: v / (1 - Cv) for s, v in peak.items() if s in idx}, mass_balance_rel_error=float(err), inflow_Mm3=inflow / 1e6, snapshots=snaps)
