@@ -29,3 +29,18 @@ B. `viewer/lib/forecast.js` (port of `sim/model.py` and `sim/smc.py`), tested ag
 C. UI shell and stages 1, 2, 5 (no heavy compute).
 D. Stages 3 and 4 wired to the libraries; reproduce panel; assumptions drawer.
 E. Visual pass and the water shader (separate job).
+
+---
+# Purpose check (added after asking "does this actually help people?")
+
+**Honest framing.** This is not an early-warning system and the page must never imply it is. Our own blind test gave no warning. What the software can honestly offer is **decision support for the people who plan warnings**: dam operators, district disaster managers, engineers who decide where to put sensors and sirens.
+
+**Two questions it answers for them, in this order.**
+1. *How much time would people downstream have, if the alarm sounded at minute N after a breach?* (Impact stage.) The engineer enters alert delay and the time a village needs to reach safe ground; the page returns the margin in minutes per settlement, with the modelled arrival and a plain verdict ("margin 22 min" or "short by 9 min"). Alert delay and evacuation time are ASSUMED inputs with sensible defaults (10 and 20 minutes) and a note that they are placeholders to be replaced with local figures.
+2. *What would the monitoring have to be like to warn days ahead?* (Forecast sandbox.) The engineer sets revisit cadence, sensor noise and precursor strength and sees whether and when the filter would cross 25 %. The page states the measured result for the real moraine: with about 0.35 m noise and 12-day radar revisit, no precursor was resolved; a "requirements" line tells them which of noise or cadence has to improve by how much before the sandbox gives a week of lead time.
+
+**Always say what it cannot do.** A visible "Limits" drawer: one event only; flood model is 1-D, unvalidated; river path is about 68 km to the approximate Chungthang point versus the roughly 63 km that published sources give (our D8 path on a 60 m DEM runs longer; arrival times are therefore biased late and must be checked before any operational use); no population or building data; not for operational warning.
+
+**Next steps shown to the user in the Limits drawer** (what a real programme would add): in-lake level gauge and tilt/seismic sensors on the moraine for real-time detection, InSAR as a second channel, calibration against the observed arrival time at Chungthang (reports put it at about 00:00 to 00:30 local on 4 Oct 2023; breach time not pinned down).
+
+**Acceptance (Job 2):** the Impact stage shows margin per settlement from user inputs; the sandbox shows a requirements line; the Limits drawer exists and is reachable from the footer by keyboard.

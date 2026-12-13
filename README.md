@@ -20,6 +20,16 @@ A hindcast is a forecast of a past event. It is "blind" when the model never see
 - The protocol is written in PLAN.md section 5 and is meant to be fixed before any run.
 - If the filter cannot beat the baselines, the result gets published as a negative result.
 
+## Who this is for and what it is not
+
+This is analysis and planning support for engineers who decide how to monitor a glacier lake and where warnings should go. It is not an early-warning system. Its own blind test, on the one event it covers, gave no warning. What it offers instead:
+
+- how many minutes downstream villages would have between a breach and the flood, as a function of how fast an alarm goes out (modelled, not validated);
+- what sensor noise and revisit rate a precursor would need before the filter notices it;
+- every assumption shown with its source tag, so a reader can change it and see the effect.
+
+Known gap: our modelled river path to the Chungthang area is about 68 km, while published sources give about 63 km, so modelled arrival times may be late. Check against observed arrival times before using the numbers for anything real.
+
 ## What is built and tested
 
 | Part | Status |
