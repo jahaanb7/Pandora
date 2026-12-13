@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Tsho · glacier lake floods, replayed</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A planning tool for glacier-lake floods: replay two real Himalayan outbursts on satellite terrain and get warning time per village."><link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<meta name="theme-color" content="#0d1815"><link rel="canonical" href="https://github.com/jahaanb7/Pandora">
+<meta name="theme-color" content="#0b1016"><link rel="canonical" href="https://github.com/jahaanb7/Pandora">
 <meta property="og:type" content="website"><meta property="og:title" content="Tsho: glacier lake floods, replayed"><meta property="og:description" content="Warning time per village for real Himalayan lake outbursts, computed on satellite terrain and checked against the record. Planning support, not an early-warning system."><meta property="og:image" content="preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tsho map tool showing a Himalayan lake and valley">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Tsho: glacier lake floods, replayed"><meta name="twitter:description" content="Warning time per village for real Himalayan lake outbursts."><meta name="twitter:image" content="preview.jpg">
 <link rel="preload" href="fonts/big-shoulders-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,10 +18,10 @@
   <a class="logo" href="./" aria-label="Tsho, home"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="8" rx="11" ry="4.5"/><path d="M16 12.5v4"/><path d="M5 21c3.6-3 7.2 3 11 0s7.4 3 11 0"/><path d="M9 27c2.6-2 5.2 2 7.8 0s5.2 2 7.2 0" stroke-opacity=".6"/></svg></a>
   <button data-tab="event" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg><span>Event</span></button>
   <button data-tab="pipeline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 11l3-3M14 7l3 3M17 13l-3 3M10 17l-3-3"/></svg><span>Pipeline</span></button>
-  <button data-tab="scenarios" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c4 0 5-12 9-12s5 12 9 12M3 14c4 0 5-8 9-8s5 8 9 8" /></svg><span>Scenarios</span></button>
-  <button data-tab="villages" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.500-6-10a6 6 0 1 1 12 0c0 4.500-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><span>Villages</span></button>
-  <button data-tab="numbers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg><span>Numbers</span></button>
-  <button data-tab="check" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg><span>Check</span></button>
+  <button data-tab="scenarios" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c4 0 5-12 9-12s5 12 9 12M3 14c4 0 5-8 9-8s5 8 9 8" /></svg><span>Simulate</span></button>
+  <button data-tab="villages" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.500-6-10a6 6 0 1 1 12 0c0 4.500-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><span>Plan</span></button>
+  <button data-tab="numbers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg><span>Results</span></button>
+  <button data-tab="check" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg><span>Record</span></button>
 </nav>
 
 <aside id="panel" class="panel glass" aria-label="Tool panel" tabindex="-1">
@@ -32,22 +32,22 @@
     <button data-watch class="btn primary big" type="button">Watch the flood</button>
   </section>
   <section data-panel="pipeline" hidden>
-    <p class="eyebrow">Pipeline</p><h2>What we chose, and why</h2>
-    <ol id="steps" class="steps" aria-label="Pipeline stages"></ol>
-    <div id="step-body" class="step-body" aria-live="polite"></div>
+    <h2>Pipeline</h2>
+    <button id="pipe-run" class="btn primary" type="button">Run the pipeline</button>
+    <ol id="steps" class="pipe" aria-label="Pipeline stages"></ol>
   </section>
   <section data-panel="scenarios" hidden>
-    <p class="eyebrow">Scenarios</p><h2>Many floods, one chosen</h2>
+    <h2>30 simulations</h2>
     <div class="controls">
       <label class="ctrl"><span>Water released <em class="tag" id="vol-tag">published</em></span><input id="vol" type="range"><output id="vol-out"></output></label>
       <label class="ctrl"><span>Channel roughness <em class="tag">assumed</em></span><input id="rough" type="range" min="0.03" max="0.12" step="0.005"><output id="rough-out"></output></label>
     </div>
-    <div class="actions"><button id="ens-run" class="btn primary" type="button">Run 30 scenarios</button><button id="reset" class="btn" type="button">Reset</button></div>
+    <div class="actions"><button id="ens-run" class="btn primary" type="button">Run 30 simulations</button><button id="reset" class="btn" type="button">Reset</button></div>
     <div id="ens-prog" class="prog" hidden><i></i></div>
     <div id="ens-out" hidden><figure><figcaption id="ens-cap"></figcaption><div id="ch-fan"></div></figure><ol id="ens-rank" class="rank"></ol><p class="note" id="ens-note"></p></div>
   </section>
   <section data-panel="villages" hidden>
-    <p class="eyebrow">Warning time</p><h2>Per village</h2>
+    <h2>Evacuation plan</h2>
     <div class="controls">
       <label class="ctrl"><span>Time to raise the alert <em class="tag">assumed</em></span><input id="alert" type="range" min="0" max="60" step="1" value="10"><output id="alert-out"></output></label>
       <label class="ctrl"><span>Time to reach safe ground <em class="tag">assumed</em></span><input id="evac" type="range" min="0" max="90" step="1" value="20"><output id="evac-out"></output></label>
@@ -56,7 +56,7 @@
     <button id="csv" class="btn primary" type="button">Download CSV</button>
   </section>
   <section data-panel="numbers" hidden>
-    <p class="eyebrow">Numbers</p><h2>How sure is it?</h2>
+    <h2>Results</h2>
     <div class="kpis"><div><b id="k1">—</b><span>min to first village</span></div><div><b id="k2">—</b><span>m³/s peak flow</span></div><div><b id="k3">—</b><span>lack time</span></div></div>
     <figure><figcaption>Time budget per village</figcaption><div id="ch-budget"></div></figure>
     <figure><figcaption>Flow past each village</figcaption><div id="ch-hydro"></div></figure>
@@ -64,7 +64,7 @@
     <p class="note" id="ch-note"></p>
   </section>
   <section data-panel="check" hidden>
-    <p class="eyebrow">Check</p><h2 id="record-title">Model against the record</h2>
+    <h2 id="record-title">Model against the record</h2>
     <div id="compare" class="compare"></div>
     <div id="warning" hidden><p class="verdict"><span class="no">No.</span> <span id="verdict-line"></span></p><div id="months" class="months" role="img" aria-label="Forecast probability in each of 44 monthly runs"></div></div>
     <details class="src"><summary>Sources and limits</summary><ul id="observed" class="observed"></ul><p class="note">Planning support, not an early-warning system. The flood model is one-dimensional; width and roughness are assumed. Houses and the water over them are schematic: height follows modelled channel depth, drawn 2× exaggerated.</p></details>
@@ -81,6 +81,7 @@
 <div class="mapctl glass" role="radiogroup" aria-label="Camera"><button role="radio" aria-checked="true" data-camera="lake">Lake</button><button role="radio" aria-checked="false" data-camera="valley">Valley</button><button role="radio" aria-checked="false" data-camera="follow">Follow</button></div>
 <span id="discharge" class="sr-only"></span>
 <button id="satpin" class="satpin" type="button" aria-label="About the satellites" hidden><img src="assets/icons/satellite.svg" alt="" width="22" height="22"></button>
-<aside id="satcard" class="satcard glass" hidden aria-label="What the satellites do"><button class="x" id="satcard-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img class="art" src="assets/illustrations/satellite-card.svg" alt="" width="320" height="160"><h3>What the satellites do here</h3><div class="sat-row"><img src="assets/icons/radar.svg" alt="" width="36" height="36"><div><b>Radar · Sentinel-1</b><p>Sends radio pulses sideways, so it sees through cloud and at night. Passes every 12 days; we hold 406 scenes (2016 to 2023). Role: ground-motion backup, not built yet.</p></div></div><div class="sat-row"><img src="assets/icons/optical.svg" alt="" width="36" height="36"><div><b>Optical · Sentinel-2</b><p>Photographs the ground at 10 m. We match image pairs to track the moraine; 114 scenes. Measured noise on stable ground: 0.3 to 0.4 m.</p></div></div><p class="sat-result">Result: winter motion stayed below that noise, so the blind test gave no warning.</p></aside>
+<aside id="impact" class="impact glass" hidden aria-label="Impact at this village"><figure class="ip" hidden><img alt=""><figcaption></figcaption></figure><div class="ib"><h3 id="im-title"></h3><p id="im-fact"></p><div class="im-nums"><div><b id="im-depth">—</b><span>m deep</span></div><div><b id="im-q">—</b><span>m³/s now</span></div><div><b id="im-peak">—</b><span>m³/s peak</span></div></div><div id="im-chart" class="im-chart"></div><small id="im-src"></small></div></aside>
+<aside id="satcard" class="satcard glass" hidden aria-label="What the satellites do"><button class="x" id="satcard-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img class="art" src="assets/illustrations/satellite-card.svg" alt="" width="320" height="160"><h3>Two satellites, one job</h3><div class="sat-row"><img src="assets/icons/radar.svg" alt="" width="36" height="36"><div><b>Sentinel-1 radar</b><p>Sees through cloud, every 12 days. 406 scenes. Backup channel, not built.</p></div></div><div class="sat-row"><img src="assets/icons/optical.svg" alt="" width="36" height="36"><div><b>Sentinel-2 optical</b><p>10 m photos. We match pairs to measure moraine motion. 114 scenes.</p></div></div><p class="sat-result">Noise on stable ground: 0.3 to 0.4 m. Winter motion stayed below it, so no warning.</p></aside>
 <p id="arrival-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
 <script type="module" src="main.js"></script></body></html>

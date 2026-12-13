@@ -159,7 +159,7 @@
  "short": "Dig Tsho",
  "kicker": "Khumbu, Nepal · 4,364 m",
  "title": "Dig Tsho",
- "lede": "A glacier lake burst on 4 August 1985. It destroyed a hydro plant and 14 bridges.",
+ "lede": "The lake burst on 4 August 1985. It took out a hydro plant and 14 bridges.",
  "story": [
   "The lake drained between 5 and 7 million m³ in a few hours. The flood destroyed the Namche small hydro plant about 11 km below, fourteen trekking bridges and around thirty houses.",
   "Nobody was warned in time here either. No satellite was watching in 1985, so this site is a test of the flood model alone: given the volume, how well does it reproduce what was recorded?",
@@ -189,35 +189,35 @@
    "icon": "plant",
    "tag": "Infrastructure",
    "headline": "Hydro plant destroyed",
-   "detail": "A nearly finished hydropower station at Thamo, 11 km down, was wiped out.",
+   "detail": "A nearly finished plant, 11 km down, was wiped out.",
    "source": "Bajracharya & Mool 2009"
   },
   "Namche Bazar": {
    "icon": "plant",
    "tag": "Infrastructure",
-   "headline": "$1.5 million plant gone",
-   "detail": "Had it hit on market day, loss of life could have been greater.",
+   "headline": "$1.5 million plant lost",
+   "detail": "On a market day, more people could have died.",
    "source": "World Bank / ICIMOD; Nepali Times"
   },
   "Jorsale": {
    "icon": "bridge",
    "tag": "Infrastructure",
-   "headline": "Bridge fell 30 to 90 min late",
-   "detail": "It stood until after the first surge passed. Nothing warned the people on it.",
+   "headline": "Bridge fell after the surge",
+   "detail": "It stood until 30 to 90 minutes after the first wave.",
    "source": "Bajracharya & Mool 2009"
   },
   "Phakding": {
    "icon": "house",
    "tag": "Homes",
-   "headline": "A family lost everything",
-   "detail": "Their house and farm washed away. The four of them survived on a ledge.",
+   "headline": "Farm and house washed away",
+   "detail": "A family of four survived on a ledge.",
    "source": "Nepali Times"
   },
   "Jubing": {
    "icon": "bridge",
    "tag": "Reach",
-   "headline": "14 bridges lost in one valley",
-   "detail": "Jubing, 40 km down, lost its bridge 90 minutes after the first wave.",
+   "headline": "14 bridges lost",
+   "detail": "Jubing's went 90 minutes after the first wave.",
    "source": "World Bank / ICIMOD; Bajracharya & Mool"
   }
  }

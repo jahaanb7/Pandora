@@ -1,6 +1,7 @@
 // Path and width are in kilometres, in the returned group's local coordinates.
 // Preserve the path's placement and elevations; +y is up. t is elapsed seconds.
 import { WET_DEPTH } from '../ui/flood.js';
+import { damp } from '../ui/water.js';
 export function build(THREE, pathPoints, width, groundHeight = null) {
   if (!Array.isArray(pathPoints) || pathPoints.length < 2 || !Number.isFinite(width) || width <= 0) {
     throw new TypeError('Provide at least two path points and a positive finite width in kilometres.');
@@ -52,11 +53,11 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
   geometry.computeVertexNormals();
   const uniforms = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-    uTime: { value: 0 }, uFront: { value: 0 }, uNormalMap: { value: null }, uFoamMap: { value: null },
+    uTime: { value: 0 }, uFront: { value: 0 }, uDisplayFront: { value: 0 }, uNormalMap: { value: null }, uFoamMap: { value: null },
     uLength: { value: total }, uWidth: { value: width },
   };
   const material = new THREE.ShaderMaterial({
-    uniforms, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: true,
+    uniforms, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     vertexShader: `
       #include <fog_pars_vertex>
@@ -65,86 +66,59 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
       varying vec3 vWorldPosition;
       varying vec3 vWorldNormal;
       attribute float depth;
-      uniform float uFront, uLength;
+      uniform float uDisplayFront, uLength;
       void main() {
         vUv = uv;
         vDepth = depth;
-        vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+        
         vWorldNormal = normalize(mat3(modelMatrix) * normal);
-        float frontDist = (uFront - uv.y) * uLength;
+        float frontDist = (uDisplayFront - uv.y) * uLength;
         float bore = .6 * depth * .0014 * smoothstep(0.0, .04, frontDist) * (1.0 - smoothstep(.04, .6, frontDist));
-        vec4 mvPosition = modelViewMatrix * vec4(position + vec3(0.0, bore, 0.0), 1.0);
+        vec3 surface = position + vec3(0.0, bore, 0.0);
+        vWorldPosition = (modelMatrix * vec4(surface, 1.0)).xyz;
+        vec4 mvPosition = modelViewMatrix * vec4(surface, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }
     `,
     fragmentShader: `
       #include <fog_pars_fragment>
-      uniform float uTime, uFront, uLength, uWidth; uniform sampler2D uNormalMap, uFoamMap;
+      uniform float uTime, uDisplayFront, uLength, uWidth;
+      uniform sampler2D uNormalMap, uFoamMap;
       varying vec2 vUv;
       varying float vDepth;
       varying vec3 vWorldPosition;
       varying vec3 vWorldNormal;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      // Value and analytic gradient: lighting needs no additional noise samples.
-      vec3 noiseGradient(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        vec2 du = 6.0 * f * (1.0 - f);
-        float a = hash(i), b = hash(i + vec2(1.0, 0.0));
-        float c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0));
-        float k = a - b - c + d;
-        return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y,
-                    du * (vec2(b - a, c - a) + k * u.yx));
-      }
       void main() {
-        if (uFront <= 0.0 || vUv.y > uFront || vDepth < ${WET_DEPTH}) discard;
-        float edge = min(vUv.x, 1.0 - vUv.x);
-        float centre = smoothstep(0.0, 0.32, edge);
-        float depthMix = smoothstep(0.0, 12.0, vDepth);
-        float deep = depthMix * centre;
-        float speed = mix(0.006, 0.022, depthMix);
-        vec2 p = vec2(vUv.x * uWidth, vUv.y * uLength - uTime * speed);
-        vec2 q = p * vec2(100.0, 15.0);
-        vec3 n0 = noiseGradient(q);
-        vec3 n1 = noiseGradient(q * 2.0 + (n0.x - 0.5) * vec2(1.6, -1.2));
-        vec3 n2 = noiseGradient(q * 4.0 + (n1.x - 0.5) * vec2(-1.1, 1.5));
-        float turbulence = dot(vec3(n0.x, n1.x, n2.x), vec3(0.57, 0.29, 0.14));
-        // Chain rule through the two domain warps, in q coordinates.
-        vec2 g1 = 2.0 * n1.yz + dot(n1.yz, vec2(1.6, -1.2)) * n0.yz;
-        vec2 g2 = 4.0 * n2.yz + dot(n2.yz, vec2(-1.1, 1.5)) * g1;
-        vec2 gradient = 0.57 * n0.yz + 0.29 * g1 + 0.14 * g2;
-        float phase = p.y * 42.0 + (n0.x - 0.5) * 1.8;
-        float roll = pow(0.5 + 0.5 * sin(phase), 3.0) * mix(0.2, 1.0, deep);
-        vec3 water = mix(vec3(0.66, 0.35, 0.15), vec3(0.27, 0.14, 0.07), deep);
-        water = mix(water, vec3(0.29, 0.31, 0.32), 0.16 * smoothstep(0.7, 1.0, deep));
-        water *= 0.86 + turbulence * 0.28;
-        water += roll * vec3(0.02, 0.016, 0.012);
-        float debris = smoothstep(0.64, 0.80, n0.x) * smoothstep(0.40, 0.65, n1.x);
-        water = mix(water, vec3(0.105, 0.085, 0.065), debris * 0.8);
-        float distanceToFront = (uFront - vUv.y) * uLength;
-        float surge = 1.0 - smoothstep(0.015, max(0.12, uWidth * 0.8), distanceToFront);
-        float leading = 1.0 - smoothstep(0.0, 0.018, distanceToFront);
-        float bankFoam = (1.0 - smoothstep(0.025, 0.20, edge))
-                       * smoothstep(0.42, 0.7, turbulence);
-        float surgeFoam = surge * smoothstep(0.28, 0.64, turbulence + surge * 0.16);
-        float foam = clamp(max(bankFoam, surgeFoam) + leading * 0.8 , 0.0, 1.0);
-        water = mix(water, vec3(0.94, 0.94, 0.87), foam);
-        // World-space UV tangents follow bends without changing the ribbon geometry.
+        float distanceToFront = (uDisplayFront - vUv.y) * uLength;
+        float edge = max(0.0, min(vUv.x, 1.0 - vUv.x));
+        float centre = smoothstep(0.0, 0.38, edge);
+        float deep = smoothstep(0.0, 12.0, vDepth) * centre;
+        // Both layers advect downstream; oblique cross-currents break up repetition.
+        vec2 flow = vec2(vUv.x * uWidth, vUv.y * uLength);
+        vec2 a = flow * vec2(29.0, 21.0) - uTime * vec2(0.045, 0.48);
+        vec2 b = flow * vec2(67.0, 49.0) - uTime * vec2(-0.11, 0.83);
+        vec2 r1 = texture2D(uNormalMap, a).xy * 2.0 - 1.0;
+        vec2 r2 = texture2D(uNormalMap, b + r1 * 0.16).xy * 2.0 - 1.0;
+        float foamTex = texture2D(uFoamMap, a * 0.67 + r2 * 0.19).r;
+        float sediment = texture2D(uFoamMap,
+          flow * vec2(18.0, 7.0) - uTime * vec2(-0.025, 0.16) + r1 * 0.24).r;
+        vec3 water = mix(vec3(0.24, 0.155, 0.092), vec3(0.105, 0.072, 0.044), deep);
+        water = mix(water, vec3(0.43, 0.32, 0.20), smoothstep(0.25, 0.85, sediment) * 0.48);
+        float surge = 1.0 - smoothstep(0.0, max(0.08, uWidth * 0.6), distanceToFront);
+        float bankFoam = 1.0 - smoothstep(0.015, 0.19, edge);
+        float churn = clamp(surge * 0.85 + bankFoam * 0.65 + deep * 0.33, 0.0, 1.0);
+        float foam = smoothstep(0.68 - churn * 0.43, 0.94 - churn * 0.3,
+                               foamTex + r2.x * 0.08) * churn;
+        water = mix(water, vec3(0.86, 0.88, 0.83), foam);
+        // Derivatives map the sampled tangent-space ripples around river bends.
         vec3 dx = dFdx(vWorldPosition), dy = dFdy(vWorldPosition);
         vec2 ux = dFdx(vUv), uy = dFdy(vUv);
         float orientation = ux.x * uy.y - ux.y * uy.x < 0.0 ? -1.0 : 1.0;
         vec3 across = normalize((dx * uy.y - dy * ux.y) * orientation);
         vec3 along = normalize((dy * ux.x - dx * uy.x) * orientation);
-        vec3 normal = normalize(vWorldNormal - across * gradient.x * 0.24
-                              - along * (gradient.y * 0.07 + cos(phase) * deep * 0.14));
-        vec2 wuv = vWorldPosition.xz * 16.0;
-        vec3 r1 = texture2D(uNormalMap, wuv + vec2(uTime * 0.31, uTime * 0.17)).xyz * 2.0 - 1.0;
-        vec3 r2 = texture2D(uNormalMap, wuv * 2.3 + vec2(-uTime * 0.27, uTime * 0.41)).xyz * 2.0 - 1.0;
-        vec2 ripple = (r1.xy + r2.xy * 0.55) * mix(0.5, 1.0, deep);
-        normal = normalize(normal + across * ripple.x * 0.26 + along * ripple.y * 0.26);
-        float foamTex = texture2D(uFoamMap, wuv * 0.5 + vec2(uTime * 0.08, -uTime * 0.05)).r;
-        water = mix(water, vec3(0.94, 0.94, 0.87), bankFoam * foamTex * 0.9);
+        vec2 ripple = (r1 + r2 * 0.55) * mix(0.32, 0.65, deep);
+        vec3 normal = normalize(vWorldNormal + across * ripple.x + along * ripple.y);
         vec3 sun = normalize(vec3(-6.0, 5.0, -4.0));
         vec3 view = normalize(cameraPosition - vWorldPosition);
         float diffuse = max(dot(normal, sun), 0.0);
@@ -152,10 +126,15 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         float fresnel = pow(1.0 - max(dot(normal, view), 0.0), 5.0);
         water *= 0.70 + diffuse * 0.40;
         water += vec3(1.0, 0.95, 0.82) * specular * (1.0 - foam) * 0.85;
-        water = mix(water, vec3(0.62, 0.72, 0.78), fresnel * 0.38 * (1.0 - foam));
-        float bank = smoothstep(0.0, 0.045, edge);
-        float frontFade = smoothstep(0.0, 0.003, distanceToFront);
-        gl_FragColor = vec4(water, bank * frontFade * mix(0.80, 0.95, deep));
+        water = mix(water, vec3(0.62, 0.72, 0.78), fresnel * 0.18 * (1.0 - foam));
+        float bank = smoothstep(0.0, 0.085, edge);
+        float frontFade = smoothstep(0.0, 0.035 + sediment * 0.025, distanceToFront);
+        float wet = smoothstep(${WET_DEPTH}, ${WET_DEPTH + 0.5}, vDepth);
+        float opticalDepth = max(0.0, vDepth) * centre;
+        float opacity = (1.0 - exp(-opticalDepth * 1.8)) * 0.96;
+        float alpha = bank * frontFade * wet * max(opacity, foam * 0.8);
+        if (alpha < 0.002) discard;
+        gl_FragColor = vec4(water, alpha);
         #include <fog_fragment>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -208,10 +187,14 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
   mist.frustumCulled = false;
   mist.renderOrder = 2;
   group.add(mist);
+  let lastTime = null;
   group.userData.update = t => {
     if (!Number.isFinite(t)) return;
+    const dt = lastTime === null ? 0 : Math.max(0, t - lastTime);
+    lastTime = t;
     uniforms.uTime.value = t;
-    const front = uniforms.uFront.value * total;
+    uniforms.uDisplayFront.value = damp(uniforms.uDisplayFront.value, uniforms.uFront.value, 10, dt);
+    const front = uniforms.uDisplayFront.value * total;
     mist.visible = front > 0;
     if (!mist.visible) return;
     const span = Math.min(1, front);
@@ -245,6 +228,8 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
   group.userData.setFront = s => {
     if (!Number.isFinite(s)) throw new TypeError('Front must be finite.');
     uniforms.uFront.value = THREE.MathUtils.clamp(s, 0, 1);
+    // Rewinds must clear downstream water immediately; forward steps ease in.
+    if (uniforms.uFront.value < uniforms.uDisplayFront.value) uniforms.uDisplayFront.value = uniforms.uFront.value;
     group.userData.update(uniforms.uTime.value);
   };
   group.userData.setDepths = (depths, metresToScene) => {

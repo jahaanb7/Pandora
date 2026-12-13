@@ -8,7 +8,7 @@ import { prepareTerrainRaycast } from './ui/terrain-raycast.js';
 import { wetPoints, visibleWetFraction } from './ui/camera-rig.js';
 import { countUp } from './ui/countup.js';
 import { buildVillages, buildRoute } from './ui/villages3d.js';
-import { budget, hydro, peaks, fan } from './ui/charts.js';
+import { budget, hydro, peaks, fan, spark } from './ui/charts.js';
 import { director } from './ui/choreo.js';
 import { loadProfile, route as routeFlood } from './lib/cascade.js';
 
@@ -77,7 +77,7 @@ function recolor(mesh) {
 // ---------- renderer and scene ----------
 const MIST = '#a7b9b8';
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-let dpr = Math.min(devicePixelRatio, 1.75); renderer.setPixelRatio(dpr); $('#gl').appendChild(renderer.domElement);
+let dpr = Math.min(devicePixelRatio, 1.5); renderer.setPixelRatio(dpr); $('#gl').appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(MIST); scene.fog = new THREE.Fog(MIST, 22, 150);
 const revealUniform = { value: reducedMotion.matches ? 1000 : 0 }, rippleTime = { value: 0 };
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-6, 5, -4); scene.add(sun, new THREE.HemisphereLight(0xbcd4ee, 0x5a5648, 0.9));
@@ -126,14 +126,28 @@ const ICONS = ['dam', 'bridge', 'house', 'people', 'road', 'camp', 'plant', 'fie
 const factFor = p => { const f = site.facts?.[p.name]; if (f) return f; return { icon: 'water', headline: `${Math.round(p.peak_depth_m)} m of water`, detail: `Modelled channel depth at ${p.name}, ${p.arrival_min == null ? '—' : Math.round(p.arrival_min)} min after the breach.`, tag: 'Model', source: 'Tsho 1-D flood model' }; };
 const labels = places.map(place => {
   const point = pathAt(place.km), element = document.createElement('div'); element.className = 'pin';
-  element.innerHTML = '<div class="fact" aria-hidden="true"><img class="fi" alt="" width="44" height="44"><div><span class="ft"></span><b class="fh"></b><p class="fd"></p><small class="fs"></small></div></div><b class="lab"></b><i></i><u></u>'; $('#station-labels').append(element);
+  element.innerHTML = '<div class="fact" aria-hidden="true"><figure class="fphoto" hidden><img class="fp" alt=""><figcaption></figcaption></figure><div class="frow"><img class="fi" alt="" width="44" height="44"><div><span class="ft"></span><b class="fh"></b><p class="fd"></p><small class="fs"></small></div></div></div><b class="lab"></b><i></i><u></u>'; $('#station-labels').append(element);
   return { element, label: element.querySelector('.lab'), point, place, reached: false, w: 0 };
 });
+let credits = []; fetch('assets/photos/credits.json').then(r => r.ok ? r.json() : []).then(j => { credits = j; }).catch(() => {});
+function photoFor(p) { const names = [p.name, SITE === 'dig-tsho' ? 'Dig Tsho' : 'South Lhonak', SITE === 'dig-tsho' ? 'Khumbu' : 'Sikkim']; for (const n of names) { const c = credits.find(x => x.place === n && !(x.used)); if (c) return c; } return null; }
+let impactCursor = null, lastFrameK = 0;
+function nearestFrame(mn) { const f = flood.frames; let k = Math.min(lastFrameK, f.length - 1); while (k > 0 && f[k].t_min > mn) k--; while (k < f.length - 1 && f[k + 1].t_min <= mn) k++; return (lastFrameK = k); }
+function fillImpact(p) {
+  const box = $('#impact'); if (!p) { box.hidden = true; impactCursor = null; return; }
+  const l = labels.find(x => x.place === p), f = factFor(p); const ph = l.photo ?? (l.photo = photoFor(p) ?? false), fig = box.querySelector('.ip');
+  if (ph) { ph.used = true; fig.hidden = false; fig.querySelector('img').src = `assets/photos/${ph.file}`; fig.querySelector('figcaption').textContent = `${ph.caption} · ${ph.author}, ${ph.licence}`; } else fig.hidden = true;
+  $('#im-title').textContent = f.headline; $('#im-fact').textContent = f.detail; $('#im-src').textContent = f.source;
+  $('#im-peak').textContent = Math.round(Math.max(...flood.frames.map(fr => fr.Q[p.cell] ?? 0))).toLocaleString('en');
+  impactCursor = spark($('#im-chart'), flood.frames.map(fr => fr.t_min), flood.frames.map(fr => fr.Q[p.cell] ?? 0), Number($('#time').max));
+  box.hidden = false; box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
+}
 function fillFact(l) {
+  const ph = l.photo ?? (l.photo = photoFor(l.place) ?? false), fig = l.element.querySelector('.fphoto'); if (ph) { if (!ph.used) ph.used = true; fig.hidden = false; fig.querySelector('img').src = `assets/photos/${ph.file}`; fig.querySelector('figcaption').textContent = `${ph.caption} · ${ph.author}, ${ph.licence}`; } else fig.hidden = true;
   const f = factFor(l.place), e = l.element; e.querySelector('.fi').src = `assets/icons/${ICONS.includes(f.icon) ? f.icon : 'water'}.svg`;
   e.querySelector('.ft').textContent = f.tag; e.querySelector('.fh').textContent = f.headline; e.querySelector('.fd').textContent = f.detail; e.querySelector('.fs').textContent = f.source;
 }
-const villages = buildVillages(scene, places, pathAt, terrainHeight, VE), routeLine = buildRoute(scene, pathAt, flood.path.d_km.at(-1));
+const villages = buildVillages(scene, places, pathAt, terrainHeight, VE), routeLine = buildRoute(scene, pathAt, flood.path.d_km.at(-1), 0.004); routeLine.renderOrder = 0; routeLine.material.polygonOffsetFactor = 2; routeLine.material.polygonOffsetUnits = 2;
 const bounds = new THREE.Box3().setFromPoints(points), center = bounds.getCenter(new THREE.Vector3());
 
 // ---------- camera presets ----------
@@ -145,10 +159,19 @@ function valleyPosition() {
 const selBox = $('#selection'); let selected = null;
 let preset = 'lake', focus = null, minute = 0, watching = false, dir = null, sample = sampleFlood(flood, 0), chaseCache = null, spin = 0;
 camera.position.copy(lakeTarget).add(lakeOffset); target.copy(lakeTarget);
-function villageView(l) {   // downstream of the village, looking back up the valley at the oncoming surge
-  const a = pathAt(l.place.km + 0.8), b = pathAt(Math.max(0, l.place.km - 0.8)), d = new THREE.Vector3(a.x - b.x, 0, a.z - b.z).normalize(), side = new THREE.Vector3(-d.z, 0, d.x);
-  const position = l.point.clone().addScaledVector(d, 1.15).addScaledVector(side, 0.45).add(new THREE.Vector3(0, 0.7, 0));
-  return { position, target: l.point.clone().addScaledVector(d, -0.1).add(new THREE.Vector3(0, 0.05, 0)), fov: 46 };
+function villageView(l, n = 0, t = 0) {   // four shot styles, cycled so no two villages are filmed the same way
+  const a = pathAt(l.place.km + 0.8), b = pathAt(Math.max(0, l.place.km - 0.8)), d = new THREE.Vector3(a.x - b.x, 0, a.z - b.z).normalize(), side = new THREE.Vector3(-d.z, 0, d.x), c = l.point, drift = Math.sin(t * 0.35);
+  const at = (down, across, up) => c.clone().addScaledVector(d, down).addScaledVector(side, across).add(new THREE.Vector3(0, up, 0));
+  switch (n % 4) {
+    case 0: return { position: at(1.15, 0.45 + drift * 0.15, 0.7), target: at(-0.1, 0, 0.05), fov: 46 };      // downstream, looking back at the surge
+    case 1: return { position: at(-0.2 + drift * 0.3, 0.95, 0.22), target: at(0.1, 0, 0.06), fov: 42 };       // low from the bank, side-on
+    case 2: return { position: at(0.15, 0.05 + drift * 0.1, 1.9), target: at(0, 0, 0), fov: 50 };            // high, nearly straight down
+    default: return { position: at(-1.2, -0.5, 0.75), target: at(0.2, 0, 0.05), fov: 48 };                    // upstream, surge runs toward the lens
+  }
+}
+function topView() {   // straight down over the reach with villages, framed to fit
+  const pts = places.map(p => pathAt(p.km)), box = new THREE.Box3().setFromPoints(pts), c = box.getCenter(new THREE.Vector3()), ext = Math.max(box.max.x - box.min.x, box.max.z - box.min.z, 3) * 1.25, fov = 40;
+  return { position: new THREE.Vector3(c.x, c.y + ext / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2))), c.z + 0.001), target: c, fov };
 }
 function followView() {   // high oblique look-down at the front: gorge walls cannot hide the ribbon
   const end = flood.path.d_km.at(-1), d = Math.min(Math.max(sample.distance, 0.5), end), p = pathAt(d), dir = pathAt(Math.min(d + 1.5, end)).sub(pathAt(Math.max(d - 1.5, 0))).setY(0).normalize();
@@ -162,16 +185,17 @@ controls.addEventListener('start', () => { preset = 'manual'; focus = null; camB
 
 // ---------- flood playback ----------
 const slider = $('#time'), play = $('#play');
-slider.max = T_END;
+dir = director(places); slider.max = Math.min(T_END, Math.ceil(dir.end));
 const watchBtns = $$('[data-watch]');
 function setWatching(v) { watching = v; dir = dir ?? director(places); const label = v ? 'Stop' : minute >= dir.end - 0.01 && minute > 0 ? 'Watch again' : 'Watch the flood'; watchBtns.forEach(b => { b.textContent = label; b.setAttribute('aria-pressed', String(v)); }); }
 const setPlaying = setWatching;
-function startWatch() { if (watching) return setWatching(false); selected = null; satOpen(false); renderSelection(); minute = 0; dir = director(places); preset = 'watch'; focus = null; camButtons.forEach(b => b.setAttribute('aria-checked', 'false')); closePanel(); setWatching(true); updateFlood(); }
+function startWatch() { if (watching) return setWatching(false); clearTimeout(pipeTimer); clearEnsemble(); selected = null; satOpen(false); renderSelection(); minute = 0; dir = director(places); preset = 'watch'; focus = null; camButtons.forEach(b => b.setAttribute('aria-checked', 'false')); closePanel(); setWatching(true); updateFlood(); }
 watchBtns.forEach(b => b.addEventListener('click', startWatch));
 slider.addEventListener('input', () => { setWatching(false); minute = Number(slider.value); updateFlood(); });
-slider.addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); setWatching(false); minute = THREE.MathUtils.clamp(minute + (['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : -1) * (e.shiftKey ? 10 : 1), 0, T_END); updateFlood(); });
-function drawTicks() { $('#ticks').replaceChildren(...places.filter(p => p.arrival_min != null).map(p => { const i = document.createElement('i'); i.style.left = `${(p.arrival_min / T_END) * 100}%`; return i; })); }
+slider.addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); setWatching(false); minute = THREE.MathUtils.clamp(minute + (['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : -1) * (e.shiftKey ? 10 : 1), 0, Number(slider.max)); updateFlood(); });
+function drawTicks() { $('#ticks').replaceChildren(...places.filter(p => p.arrival_min != null).map(p => { const i = document.createElement('i'); i.style.left = `${Math.min(100, (p.arrival_min / Number(slider.max)) * 100)}%`; return i; })); }
 const announced = new Set(), fmtArrival = v => v == null ? '—' : `${Math.round(v)}`;
+let lastClock = '';
 function updateFlood() {
   sample = sampleFlood(flood, minute); ribbon.userData.setDepths(sample.h, VE / 1000); ribbon.userData.setFront(ribbon.userData.frontAtCell(sample.front)); slider.value = minute;
   let hit = 0;
@@ -183,9 +207,7 @@ function updateFlood() {
     const text = `${l.place.name} · ${reached ? 'flooded' : `${fmtArrival(l.place.arrival_min)} min`}`; if (l.label.textContent !== text) { l.label.textContent = text; l.w = 0; }
   }
   hydroChart?.setMinute(minute);
-  const s = Math.round(minute * 60); $('#clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  slider.setAttribute('aria-valuetext', `${minute.toFixed(1)} model minutes`);
-  $('#discharge').textContent = sample.front < 0 ? '—' : `${Math.round(sample.Q[sample.front]).toLocaleString('en')} m³/s`;
+  const s = Math.round(minute * 60), ck = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; if (ck !== lastClock) { lastClock = ck; $('#clock').textContent = ck; slider.setAttribute('aria-valuetext', `${minute.toFixed(1)} model minutes`); $('#discharge').textContent = sample.front < 0 ? '—' : `${Math.round(sample.Q[sample.front]).toLocaleString('en')} m³/s`; }
 }
 
 // ---------- villages and planner ----------
@@ -215,11 +237,11 @@ function rerun() {
     const r = routeFlood(profile, { V_w: volume * 1e6, T_s: base.T_h * 3600, n, Cv: cvNow, widthScale: base.wscale, tEnd: T_END * 60, snapEvery: 120, stations: [10] });
     flood.frames = r.snapshots.map(s => ({ t_min: Math.round(s.t_min * 10) / 10, h: s.h, Q: s.Q }));
     for (const p of places) { const hs = flood.frames.map(f => f.h[p.cell]), w = flood.frames.findIndex(f => f.h[p.cell] >= 0.5); p.arrival_min = w < 0 ? null : flood.frames[w].t_min; p.peak_depth_m = Math.round(Math.max(...hs) * 10) / 10; }
-    chaseCache = null; dir = director(places); updateFlood(); plan(); drawCompare(); drawTicks();
+    chaseCache = null; dir = director(places); slider.max = Math.min(T_END, Math.ceil(dir.end)); minute = Math.min(minute, Number(slider.max)); updateFlood(); plan(); drawCompare(); drawTicks();
   }, 120);
 }
 volIn.addEventListener('input', rerun); roughIn.addEventListener('input', rerun);
-$('#reset').addEventListener('click', () => { cvNow = base.Cv; $('#ens-out').hidden = true; volIn.value = base.V_w_Mm3; roughIn.value = base.n; alertIn.value = 10; evacIn.value = 20; rerun(); plan(); });
+$('#reset').addEventListener('click', () => { clearEnsemble(); cvNow = base.Cv; $('#ens-out').hidden = true; volIn.value = base.V_w_Mm3; roughIn.value = base.n; alertIn.value = 10; evacIn.value = 20; rerun(); plan(); });
 $('#csv').addEventListener('click', () => {
   const lines = [`# Tsho scenario: ${site.name}; released ${volIn.value} Mm3; Manning n ${roughIn.value}; alert delay ${alertIn.value} min; evacuation ${evacIn.value} min`, '# Modelled by a 1-D diffusive-wave router; width and roughness are assumptions.', 'settlement,km_from_lake,ground_m,arrival_min,peak_channel_depth_m,margin_min'];
   for (const p of places) lines.push([p.name, p.km, p.ground_m, p.arrival_min ?? '', p.peak_depth_m, p.arrival_min == null ? '' : Math.round(p.arrival_min - alertIn.value - evacIn.value)].join(','));
@@ -274,6 +296,7 @@ function layout() {
   $('.playbar').style.left = narrow ? '' : `${96 + (open ? panelW + 12 : 0)}px`;
 }
 function openTab(name) {
+  if (name !== 'pipeline') clearTimeout(pipeTimer);
   if (tab === name && !panel.classList.contains('closed')) return closePanel();
   tab = name; panel.classList.remove('closed'); $$('[data-panel]').forEach(s => { s.hidden = s.dataset.panel !== name; }); panel.classList.toggle('wide', name === 'numbers');
   $$('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); panel.scrollTop = 0; layout(); if (name === 'numbers') drawCharts();
@@ -307,7 +330,7 @@ function drawCharts(withSens = false) {
   const early = places.filter(p => p.arrival_min != null).sort((a, b) => a.arrival_min - b.arrival_min)[0];
   $('#k1').textContent = early ? Math.round(early.arrival_min) : '—'; $('#k2').textContent = Math.round(Math.max(...peakQ)).toLocaleString('en');
   $('#k3').textContent = `${places.filter(p => p.arrival_min != null && p.arrival_min - alert - evac < 0).length} of ${places.length}`;
-  $('#ch-note').textContent = `Whiskers: arrival range when released volume and roughness each change by 40%.${obs.length ? ' Green bar: recorded peak flow.' : ''} Model: 1-D diffusive wave, width and roughness assumed.`;
+  $('#ch-note').textContent = 'Whiskers: arrival range at ±40% volume and roughness.';
 }
 let chartTimer = 0; const scheduleCharts = (sens = false) => { clearTimeout(chartTimer); chartTimer = setTimeout(() => drawCharts(sens), sens ? 350 : 60); };
 alertIn.addEventListener('input', () => scheduleCharts()); evacIn.addEventListener('input', () => scheduleCharts());
@@ -317,7 +340,7 @@ setTimeout(() => drawCharts(true), 400);
 
 // ---------- satellite: orbiting model, pin and info card ----------
 const SAT_ON = !!site.hindcast, satPin = $('#satpin'), satCard = $('#satcard');
-function satOpen(open) { if (!SAT_ON) return; satCard.hidden = !open; if (open) { selected = null; renderSelection(); } }
+function satOpen(open) { if (!SAT_ON || (satCard.hidden === !open)) return; satCard.hidden = !open; if (open) { selected = null; renderSelection(); setWatching(false); closePanel(); preset = 'sat'; focus = null; camButtons.forEach(b => b.setAttribute('aria-checked', 'false')); } else if (preset === 'sat') setPreset('lake'); }
 satPin.addEventListener('click', () => satOpen(satCard.hidden)); $('#satcard-close').addEventListener('click', () => satOpen(false));
 let downAt = null;
 renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
@@ -329,23 +352,28 @@ renderer.domElement.addEventListener('pointerup', e => {
 controls.addEventListener('start', () => setWatching(false));
 addEventListener('keydown', e => { if (e.key === 'Escape') satOpen(false); });
 
-// ---------- pipeline: what we chose and why ----------
-const STEPS = [
-  { name: 'Acquire', chose: 'Sentinel-1 radar, Sentinel-2 optical, a 30 m terrain model and ERA5 temperature.', not: 'Paid high-resolution imagery, or sensors placed on the ground.', why: 'All free, global and repeated, so the same method works for any lake.', ev: () => site.hindcast ? '406 radar scenes and 114 optical scenes for South Lhonak.' : 'Not applicable in 1985: no such satellites existed. This site tests the flood model on its own.' },
-  { name: 'Track', chose: 'Optical offset tracking: match image pairs to measure how far the ground moved.', not: 'Radar interferometry (InSAR) as the first channel.', why: 'Snow and steep moraine break radar coherence. Matching two clear photos needs far less. InSAR stays as a backup.', ev: () => 'Noise on stable ground, measured: 0.3 to 0.4 m. Winter moraine motion stayed below it.' },
-  { name: 'Forecast', chose: 'A particle filter on the inverse-velocity failure law, driven by temperature.', not: 'A neural network.', why: 'There is one event to learn from. A physical law with honest uncertainty can be tested blind.', ev: () => site.hindcast ? 'Blind run on data to 2021: 0 of 1 failures flagged, 0 false alarms in 43 months.' : 'No forecast here: there is no satellite record before 1985.' },
-  { name: 'Flood', chose: '1-D diffusive-wave routing down the real river path.', not: 'A 2-D shallow-water model.', why: '2-D needs channel shape we do not have. 1-D runs in your browser in about 0.2 s, so every slider recomputes live.', ev: () => { const c = cmp[0]; if (!c) return ''; const v = modelled(c); return `${c.label}: model ${v == null ? '—' : Math.round(v * 10) / 10} ${c.unit}, recorded ${c.observed_low === c.observed_high ? c.observed_low : `${c.observed_low} to ${c.observed_high}`}.`; } },
-  { name: 'Plan', chose: 'Warning time per village: arrival minus alert delay minus time to move.', not: 'A flood-extent map alone.', why: 'It is the number that decides whether an evacuation can work.', ev: () => `${places.filter(p => p.arrival_min != null && p.arrival_min - Number(alertIn.value) - Number(evacIn.value) < 0).length} of ${places.length} villages lack time with a ${alertIn.value} + ${evacIn.value} minute plan.` },
+// ---------- pipeline: the whole method, walked through ----------
+const lack = () => places.filter(p => p.arrival_min != null && p.arrival_min - Number(alertIn.value) - Number(evacIn.value) < 0).length;
+const STAGES = [
+  { icon: 'satellite', name: 'Collect', big: () => SAT_ON ? '520' : '30 m', line: () => SAT_ON ? 'satellite scenes, radar and optical' : 'terrain model and river path', go: () => { preset = SAT_ON ? 'sat' : 'lake'; closePanelSoft(); } },
+  { icon: 'optical', name: 'Measure', big: () => SAT_ON ? '0.3 m' : '—', line: () => SAT_ON ? 'noise floor of ground motion' : 'no satellite record in 1985', go: () => setPreset('lake') },
+  { icon: 'alert', name: 'Forecast', big: () => SAT_ON ? '0 / 1' : '—', line: () => SAT_ON ? 'failures flagged, blind test' : 'not run for this site', go: () => setPreset('lake') },
+  { icon: 'water', name: 'Simulate', big: () => '30', line: () => 'flood runs, best fit kept', go: () => { if (ensGroup) preset = 'top'; else runEnsemble(); } },
+  { icon: 'people', name: 'Plan', big: () => `${lack()} / ${places.length}`, line: () => 'villages without enough time', go: () => { clearEnsemble(); setPreset('valley'); } },
 ];
-let stepNow = 0;
-function showStep(i) {
-  stepNow = i; const s = STEPS[i], body = $('#step-body');
-  $$('#steps button').forEach((b, k) => { b.setAttribute('aria-current', String(k === i)); b.classList.toggle('done', k < i); });
-  body.replaceChildren(); body.classList.remove('swap'); void body.offsetWidth; body.classList.add('swap');
-  for (const [k, v] of [['We chose', s.chose], ['Instead of', s.not], ['Because', s.why], ['Evidence', s.ev()]]) { const d = document.createElement('div'); d.className = k === 'Evidence' ? 'ev' : ''; const t = document.createElement('span'); t.textContent = k; const p = document.createElement('p'); p.textContent = v; d.append(t, p); body.append(d); }
+let pipeTimer = 0;
+const stepsEl = $('#steps');
+stepsEl.replaceChildren(...STAGES.map((s, i) => { const li = document.createElement('li'); li.innerHTML = `<img src="assets/icons/${s.icon}.svg" alt="" width="34" height="34"><div><b>${s.name}</b><span></span></div><strong></strong><i class="bar"></i>`; li.addEventListener('click', () => runStage(i)); return li; }));
+function runStage(i) {
+  const lis = [...stepsEl.children]; STAGES.forEach((s, k) => { const li = lis[k]; li.classList.toggle('on', k === i); li.classList.toggle('done', k < i); li.querySelector('span').textContent = k <= i ? s.line() : ''; li.querySelector('strong').textContent = k <= i ? s.big() : ''; });
+  STAGES[i].go();
 }
-$('#steps').replaceChildren(...STEPS.map((s, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<i>${i + 1}</i><span></span>`; b.querySelector('span').textContent = s.name; b.addEventListener('click', () => showStep(i)); li.append(b); return li; }));
-showStep(0);
+function runPipeline() {
+  clearTimeout(pipeTimer); clearEnsemble(); let i = 0; const next = () => { runStage(i++); if (i < STAGES.length) pipeTimer = setTimeout(next, 3600); };
+  $('#pipe-run').disabled = true; next(); setTimeout(() => { $('#pipe-run').disabled = false; }, 3600 * STAGES.length);
+}
+$('#pipe-run').addEventListener('click', runPipeline);
+function closePanelSoft() { /* keep the panel open so the numbers stay visible */ }
 
 // ---------- scenarios: run many floods, score them against the record, keep the best ----------
 const ensBtn = $('#ens-run');
@@ -360,31 +388,48 @@ async function runEnsemble() {
     let score = 0; const detail = [];
     for (const c of scorers) { const v = modelled(c, frames); const lo = c.observed_low, hi = c.observed_high; const e = v == null ? 1 : v < lo ? (lo - v) / lo : v > hi ? (v - hi) / hi : 0; score += e; detail.push({ c, v, e }); }
     if (!scorers.length) score = Math.abs(V - base.V_w_Mm3) / base.V_w_Mm3;
-    runs.push({ V, n, Cv, score, detail, t: frames.map(f => f.t_min), q: frames.map(f => f.Q[focusPlace.cell]) });
+    const peak = new Float32Array(frames[0].h.length); for (const f of frames) for (let k = 0; k < peak.length; k++) if (f.h[k] > peak[k]) peak[k] = f.h[k];
+    runs.push({ peak, V, n, Cv, score, detail, t: frames.map(f => f.t_min), q: frames.map(f => f.Q[focusPlace.cell]) });
     bar.style.width = `${((i + 1) / N) * 100}%`; await new Promise(res => setTimeout(res, 0));
   }
   runs.sort((a, b) => a.score - b.score || Math.abs(a.n - 0.07) - Math.abs(b.n - 0.07)); const best = runs[0];
   prog.hidden = true; $('#ens-out').hidden = false; ensBtn.disabled = false;
-  $('#ens-cap').textContent = `Flow past ${focusPlace.name}: 30 scenarios, best in green`;
+  $('#ens-cap').textContent = `Flow past ${focusPlace.name}`;
   fan($('#ch-fan'), runs, best, T_END, `Flow past ${focusPlace.name} in 30 simulated scenarios; the chosen one is highlighted`);
   const fmtRun = (r, i) => { const li = document.createElement('li'); li.className = i === 0 ? 'best' : ''; li.innerHTML = '<b></b><span></span>'; li.querySelector('b').textContent = `${i === 0 ? 'Chosen' : `#${i + 1}`} · ${r.V.toFixed(base.V_w_Mm3 >= 20 ? 0 : 1)} Mm³ · roughness ${r.n.toFixed(3)} · bulking ${(r.Cv * 100).toFixed(0)}%`; li.querySelector('span').textContent = scorers.length ? `error vs record ${(r.score * 100).toFixed(0)}%` : `${(r.score * 100).toFixed(0)}% from published volume`; return li; };
   $('#ens-rank').replaceChildren(...runs.slice(0, 3).map(fmtRun));
-  $('#ens-note').textContent = scorers.length ? `Each scenario is scored against ${scorers.length} recorded values (${scorers.map(c => c.label.toLowerCase()).join('; ')}). Lowest error wins and is applied to the map.` : 'Only the released volume is on record here, so selection stays near the published volume. The spread shows what roughness and bulking leave open.';
-  volIn.value = best.V; roughIn.value = best.n; cvNow = best.Cv; rerun(); scheduleCharts(true);
+  $('#ens-note').textContent = scorers.length ? 'Red: lowest error against the record.' : 'Red: closest to the published volume.';
+  showEnsemble(runs, best); volIn.value = best.V; roughIn.value = best.n; cvNow = best.Cv; rerun(); scheduleCharts(true);
 }
 ensBtn.addEventListener('click', runEnsemble);
+let ensGroup = null;
+function showEnsemble(runs, best) {   // every run as an outline whose width is its peak depth; the best fit is a filled red swath
+  if (ensGroup) { scene.remove(ensGroup); ensGroup.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
+  ensGroup = new THREE.Group(); const cells = flood.path.d_km, i0 = Math.max(0, cells.findIndex(d => d >= Math.min(...places.map(p => p.km)) - 3)), kmEnd = Math.max(...places.map(p => p.km)) + 4;
+  const idx = []; for (let i = i0; i < cells.length && cells[i] <= kmEnd; i++) idx.push(i);
+  const W = 0.03, lift = 0.06;
+  const edge = (run, s) => idx.map(i => { const a = pathAt(cells[i]), b = pathAt(cells[i] + 0.3), dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1; return new THREE.Vector3(a.x - dz / L * s * run.peak[i] * W, a.y + lift, a.z + dx / L * s * run.peak[i] * W); });
+  for (const r of runs) { if (r === best) continue; for (const s of [-1, 1]) ensGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edge(r, s)), new THREE.LineBasicMaterial({ color: '#8fd0ff', transparent: true, opacity: 0.4, depthWrite: false }))); }
+  const L = edge(best, -1), R = edge(best, 1), pos = [], ix = []; L.forEach((p, k) => pos.push(p.x, p.y + 0.01, p.z, R[k].x, R[k].y + 0.01, R[k].z)); for (let k = 0; k < L.length - 1; k++) ix.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); ensGroup.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#2f7be0', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })));
+  for (const s of [L, R]) ensGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(s), new THREE.LineBasicMaterial({ color: '#2f7be0' })));
+  ensGroup.renderOrder = 6; ensGroup.traverse(o => { o.renderOrder = 6; if (o.material) o.material.depthTest = false; }); scene.add(ensGroup);
+  selected = null; renderSelection(); setWatching(false); preset = 'top'; focus = null; camButtons.forEach(b => b.setAttribute('aria-checked', 'false'));
+}
+function clearEnsemble() { if (ensGroup) { scene.remove(ensGroup); ensGroup = null; } }
 
 // ---------- loop ----------
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight, false); chaseCache = null; }
 addEventListener('resize', () => { resize(); layout(); }); resize(); layout(); drawTicks();
 window.__camInfo = () => ({ preset, frontKm: sample.distance, minute, visibleWetFraction: visibleWetFraction(camera, [overview, crop], wetPoints(ribbon, sample)) });
-window.__setMinute = m => { setWatching(false); minute = m; updateFlood(); }; window.__site = SITE;
+window.__setMinute = m => { setWatching(false); minute = m; updateFlood(); }; window.__site = SITE; window.__sat = () => ({ vis: sat.visible, hidden: satPin.hidden, pos: sat.position.toArray(), preset, on: SAT_ON, left: satPin.style.left, top: satPin.style.top });
 updateFlood(); window.__ready = true; requestAnimationFrame(() => document.body.classList.remove('loading'));
 const startAt = performance.now(); let previous = null, slow = 1 / 60, frameN = 0, glassRects = [], shownAct = null, satAngle = 0;
 renderer.setAnimationLoop(ms => {
   const raw = previous === null ? 0 : (ms - previous) / 1000, dt = Math.min(raw, 0.1); previous = ms;
-  if (watching) { minute = Math.min(T_END, minute + dt * dir.rate(minute)); if (minute >= dir.end) { minute = dir.end; setWatching(false); } updateFlood(); }
-  const act = watching ? dir.active(minute) : selected; if (act !== shownAct) { shownAct = act; labels.forEach(l => { const on = l.place === act; l.element.classList.toggle('active', on); if (on) fillFact(l); }); }
+  if (watching) { minute = Math.min(Number(slider.max), minute + dt * dir.rate(minute)); if (minute >= Number(slider.max)) { minute = Number(slider.max); setWatching(false); } updateFlood(); }
+  const act = watching ? dir.active(minute) : null; if (act !== shownAct) { shownAct = act; labels.forEach(l => l.element.classList.toggle('active', l.place === act)); fillImpact(act); }
+  if (act && impactCursor) { const k = nearestFrame(minute); $('#im-depth').textContent = (flood.frames[k].h[act.cell] ?? 0).toFixed(1); $('#im-q').textContent = Math.round(flood.frames[k].Q[act.cell] ?? 0).toLocaleString('en'); impactCursor(minute); }
   slow = slow * 0.9 + dt * 0.1;   // keep the frame rate above 24 fps: drop render resolution when frames run long
   if (slow > 1 / 26 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); slow = 1 / 40; }
   const t = reducedMotion.matches ? 0 : ms / 1000;
@@ -394,12 +439,14 @@ renderer.setAnimationLoop(ms => {
   if (preset === 'lake') { if (!reducedMotion.matches) spin += dt * 0.07; dest = { position: lakeTarget.clone().add(lakeOffset.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spin)), target: lakeTarget }; }
   else if (preset === 'valley') dest = { position: valleyPosition(), target: center };
   else if (preset === 'follow') dest = followView();
+  else if (preset === 'sat') dest = { position: sat.position.clone().add(new THREE.Vector3(1.5, 0.85, 1.5)), target: sat.position.clone().add(new THREE.Vector3(0.25, 0, -0.25)), fov: 40 };
+  else if (preset === 'top') dest = topView();
   else if ((preset === 'focus' && focus) || preset === 'watch') {
     const act = preset === 'watch' ? dir.active(minute) : null, l = act ? labels.find(x => x.place === act) : preset === 'focus' ? labels.find(x => x.point === focus) : null;
-    dest = l ? villageView(l) : preset === 'watch' ? followView() : { position: focus.clone().add(new THREE.Vector3(-1.4, 1.1, 1.4)), target: focus };
+    dest = l ? villageView(l, preset === 'watch' ? dir.index(l.place) : labels.indexOf(l), minute) : preset === 'watch' ? followView() : { position: focus.clone().add(new THREE.Vector3(-1.4, 1.1, 1.4)), target: focus };
   }
   if (dest) {
-    const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-Math.min(raw, 0.5) * 2.6);
+    const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-Math.min(raw, 0.5) * 1.5);
     camera.fov = THREE.MathUtils.lerp(camera.fov, dest.fov ?? 50, ease); camera.updateProjectionMatrix();
     camera.position.lerp(dest.position, ease); target.lerp(dest.target, ease);
   }
@@ -419,9 +466,9 @@ renderer.setAnimationLoop(ms => {
   if (SAT_ON) {
     satAngle += dt * 0.14; const R = 2.7;
     sat.position.set(lake.x + Math.cos(satAngle) * R, Y(LZ) + 1.9 + Math.sin(satAngle * 2) * 0.12, lake.z + Math.sin(satAngle) * R); sat.rotation.y = -satAngle + Math.PI; sat.rotation.z = Math.sin(satAngle * 3) * 0.06;
-    sat.visible = !watching && preset !== 'follow' && preset !== 'focus';
+    sat.visible = !watching && preset !== 'follow' && preset !== 'focus' && preset !== 'top';
     const s = sat.position.clone().project(camera), sx = (s.x + 1) * innerWidth / 2, sy = (1 - s.y) * innerHeight / 2, behind = s.z > 1 || s.z < -1 || sx < 20 || sx > innerWidth - 20 || sy < 70 || sy > innerHeight - 90;
-    satPin.hidden = !sat.visible || behind || glassRects.some(r => sx > r.left - 20 && sx < r.right + 20 && sy > r.top - 20 && sy < r.bottom + 20); satPin.style.left = `${sx}px`; satPin.style.top = `${sy - 34}px`;
+    satPin.hidden = !sat.visible || !satCard.hidden || behind || glassRects.some(r => sx > r.left - 20 && sx < r.right + 20 && sy > r.top - 20 && sy < r.bottom + 20); satPin.style.left = `${sx}px`; satPin.style.top = `${sy - 34}px`;
   }
   renderer.render(scene, camera);
 });
