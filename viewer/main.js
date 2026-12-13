@@ -1,6 +1,8 @@
 // Pandora viewer, step 1: real terrain + lake, orbit camera. Units: kilometres. x east, z south, y up.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { build as buildS1 } from './models/sentinel1.js';
+import { build as buildBeam } from './models/beam.js';
 
 const VE = 1.4;                                   // vertical exaggeration (shown in the HUD when != 1)
 const fetchBin = async (u, T) => new T(await (await fetch(u)).arrayBuffer());
@@ -58,12 +60,16 @@ scene.add(overview, crop);
 }
 const lake = new THREE.Vector3(((meta.lake.lon - 88) / (1 / 3600)) * (O.dx_m / O.cols * 0 + C.dx_m) / 1000, 0, ((28 - meta.lake.lat) / (1 / 3600)) * C.dy_m / 1000);
 
+// Sentinel-1 radar satellite with its side-looking swath (satellite size exaggerated; position illustrative, not an orbit)
+const sat = buildS1(THREE), beam = buildBeam(THREE), SCALE = 7, satPos = new THREE.Vector3(lake.x - 1.6, Y(LZ) + 1.5, lake.z - 0.4);
+sat.position.copy(satPos); sat.rotation.y = 0.5; beam.scale.setScalar(SCALE);
+beam.position.set(satPos.x + 0.09 * SCALE, satPos.y - 0.1 * SCALE, satPos.z); scene.add(sat, beam);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.02, 600);
-camera.position.set(lake.x - 3.2, 3.4, lake.z + 4.8); const controls = new OrbitControls(camera, renderer.domElement);
+camera.position.set(lake.x - 3.6, 3.2, lake.z + 4.2); const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(lake).add(new THREE.Vector3(0.6, 0.2, -0.8)); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 0.3; controls.maxDistance = 90; controls.update();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 document.getElementById('status').textContent = `lake ${meta.lake.area_km2} km² in the DEM (lake level ${Math.round(LZ)} m); vertical exaggeration ${VE}×`;
 let frames = 0, t0 = performance.now(); window.__fps = 0; window.__ready = true;
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera);
+renderer.setAnimationLoop((ms) => { const ts = ms / 1000; sat.userData.update?.(ts); beam.userData.update?.(ts); controls.update(); renderer.render(scene, camera);
   frames++; const t = performance.now(); if (t - t0 > 1000) { window.__fps = Math.round((frames * 1000) / (t - t0)); document.getElementById('fps').textContent = window.__fps + ' fps'; frames = 0; t0 = t; } });
