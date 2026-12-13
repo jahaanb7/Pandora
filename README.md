@@ -1,143 +1,109 @@
-# Pandora
+# Tsho
 
-A blind-hindcast test of a glacier-lake failure forecaster, built from open satellite data. Status: partly built. The data pipeline and the forecasting core exist and are tested; the blind forecast itself has not been run yet.
+A browser tool that replays real Himalayan outburst floods on satellite terrain and helps engineers plan warnings for the villages downstream.
 
-## What it is
+*Tsho* means "lake" in Tibetan and Sherpa. The repository is still named Pandora.
 
-Pandora is a one-person engineering project that asks how well a physics-based forecaster could have warned about the 3 October 2023 failure of South Lhonak Lake in Sikkim, India, using only data that existed before a cutoff date. The forecaster is a particle filter (a method that keeps many candidate model states, called particles, and re-weights them as new observations arrive) driven by a simple slope-stability model, real satellite measurements and reanalysis weather. A 3D terrain viewer will show the result. It is weeks-ahead triage for a past event, not a warning system.
+![The flood reaching Lachen, South Lhonak 2023](docs/images/watch.jpg)
 
-## The question and the blind-hindcast protocol
+Status: working prototype. The data pipeline, the forecasting core and the viewer are built and tested. The flood model is a simplified 1-D model and has not been validated against a published flood. Use it for planning. It does not send real warnings.
 
-Question: given only data up to 31 December 2021, does the filter put rising probability on a failure within 30 days before 3 October 2023, and does it beat simple baselines?
+## Features
 
-A hindcast is a forecast of a past event. It is "blind" when the model never sees data after the cutoff.
+- Three real floods: Bhote Koshi 2026 (Nepal), Dig Tsho 1985 (Nepal) and South Lhonak 2023 (Sikkim, India), each on 30 m Copernicus terrain.
+- Watch the flood: the replay runs fast between villages and slows down at each one. A one-line fact from the record appears as each village is hit. Pause and resume at any point.
+- Pipeline walkthrough: six slides, from satellite data to sensor placement, with 3D pins on the lake, moraine and satellite.
+- Simulate: change the released volume, debris load, breach time, channel width and roughness, and the flood runs again in the browser. 30 runs with varied inputs are compared from above, and the run closest to the record is highlighted.
+- River sensors: place water-level stations on the river or let the tool suggest spots. The tool counts each village's warning time from the first alarm.
+- Evacuation plan: set the alert delay and the time people need to move. Every village shows minutes to spare or minutes short. Export the table as CSV.
+- Import terrain: drop in a GeoTIFF elevation file, click a lake, and simulate a flood in a new valley.
 
-- Cutoff: 2021-12-31. Model structure and priors (starting assumptions) are fixed using information up to that date.
-- Target event: the 2023-10-03 failure of South Lhonak Lake, where a frozen lateral moraine (a ridge of rock and ice debris beside the glacier) collapsed into the lake.
-- Blind window: 2022 to 2 October 2023.
-- Baselines: prior-only probability with no observations; inverse-velocity forecasting (a standard slope-failure method); a simple acceleration threshold.
-- Scoring: probability of failure within 30 days; alarm levels 10, 25 and 50 percent; first date each level is crossed; log score against prior-only; count of crossings in windows where nothing happened.
-- The protocol is written in PLAN.md section 5 and is meant to be fixed before any run.
-- If the filter cannot beat the baselines, the result gets published as a negative result.
+## Screenshots
 
-## Who this is for and what it is not
-
-This is analysis and planning support for engineers who decide how to monitor a glacier lake and where warnings should go. It is not an early-warning system. Its own blind test, on the one event it covers, gave no warning. What it offers instead:
-
-- how many minutes downstream villages would have between a breach and the flood, as a function of how fast an alarm goes out (modelled, not validated);
-- what sensor noise and revisit rate a precursor would need before the filter notices it;
-- every assumption shown with its source tag, so a reader can change it and see the effect.
-
-Known gap: our modelled river path to the Chungthang area is about 68 km, while published sources give about 63 km, so modelled arrival times may be late. Check against observed arrival times before using the numbers for anything real.
-
-## What is built and tested
-
-| Part | Status |
+| Event | Pipeline walkthrough |
 |---|---|
-| `sim/` forecasting core (model, particle filter, baselines, scoring, flood cascade) | Built. 15 passing tests across two files (`test_core.py`: 10, `test_cascade.py`: 5). |
-| `pipeline/` real-data processing: Sentinel-1 and Sentinel-2 catalogue and Sentinel-2 crops, Copernicus GLO-30 DEM, ERA5-based weather | Built. Run on real data. Only the checks listed under "Measured results" have been done. |
-| 1D flood routing along the river path found on the real DEM (`sim/cascade.py`, `pipeline/09_flowpath.py`) | Built and tested. Not yet compared with the published flood. |
-| Three.js terrain viewer v0 (`viewer/`) | Built as a first version: terrain only. |
-| Procedural satellite models (Sentinel-1, Sentinel-2, radar beam, flood front) in `viewer/models/` | Built. Generated by code, not imported from agency models. |
+| ![Event panel, Bhote Koshi 2026](docs/images/event.jpg) | ![Measure ground motion slide](docs/images/pipeline.jpg) |
+| **River sensors** | **Results** |
+| ![Recommended sensor station](docs/images/sensors.jpg) | ![Warning time per village](docs/images/results.jpg) |
 
-"Tested" for the core means unit tests pass. It does not mean the model matches reality.
+## How it works
 
-## Measured results so far
+1. **Collect:** free Sentinel-1 radar and Sentinel-2 optical images, Copernicus GLO-30 terrain and ERA5 weather.
+2. **Measure:** offset tracking compares two optical images of the moraine to see if it moved. Motion on stable bedrock sets the noise floor, 0.3 to 0.4 m.
+3. **Forecast:** a particle filter combines the motion, the weather and a slope-stability model into a probability of failure.
+4. **Simulate:** a 1-D diffusive-wave model routes the flood down the real river path and gives arrival time and depth at each village.
+5. **Plan:** sensor positions and alert delays turn arrival times into warning times.
 
-From PLAN.md section 3, real data, using only pre-cutoff data to choose cells:
+The blind test on South Lhonak came out negative. Using only data up to the end of 2021, the filter did not warn before the October 2023 failure, because the moraine's motion stayed below the noise floor. Details are in `PROTOCOL.md`.
 
-- Optical noise floor on stable ground is about 0.3-0.4 m, that is 0.03-0.04 px (a pixel is 10 m in Sentinel-2).
-- No moraine motion is resolved above chance in winter pairs: 81 of 2284 cells show the same direction above 10 m/yr in two separate winters, but chance alone predicts about 90.
-- So the filter will mostly follow weather and priors. Being close to prior-only is the honest expected outcome. It will be reported, not tuned away.
-- Sentinel-1 cadence is 12 days per track. No 6-day data exists in the blind window.
-- 100 Sentinel-1A scenes fall after the cutoff (checked against NASA ASF: 406 scenes over the lake from 2016-10 to 2023-10-02).
-- The earlier chained-sum displacement script (`pipeline/06_series.py`) failed its own stable-box test and was replaced by `07_series_v2.py`. Do not use 06.
-- My zone boxes (north glacier, west moraine, south frontal) are not surveyed features and are not usable as zones.
+## Built with
 
-## First blind hindcast result (run once, protocol frozen in `PROTOCOL.md`)
+- Viewer: JavaScript (ES modules, no build step), HTML and CSS, [three.js](https://threejs.org) 0.186 and [geotiff.js](https://geotiffjs.github.io) 3.0.
+- Pipeline and model: Python 3 with NumPy, SciPy, rasterio, tifffile and asf_search.
+- Fonts: Big Shoulders, IBM Plex Sans and JetBrains Mono, all under the SIL Open Font License.
 
-44 monthly issue dates from 2020-03 to 2023-10, 30-day window, one observed zone (`north_glacier`, a geometric box). Result: the filter gave probability 0.000 in every window, including the one that contained the 2023-10-03 failure. It issued no false alarms (0 of 43 non-event windows; Wilson 95% upper bound 8%) and it missed the event (0 of 1). The prior-only, inverse-velocity and threshold baselines also missed it. Brier scores are all about 0.0227, which is what "always say nothing" scores. So the system gave no warning, and the displacement data in this one zone carried no precursor signal. One event cannot support a significance claim. Details: `data/processed/blind_results.json`.
+## Getting started
 
-## What is NOT done
+You need Node.js 18 or newer and Python 3.10 or newer.
 
-- The informed-versus-ignorance prior comparison and more than one zone. Only one run exists (below).
-- Validation against the published flood (drained volume, wave height, arrival time). Not done.
-- The InSAR channel (radar phase-difference displacement from Sentinel-1). Not done. A critique in `CRITIQUE.md` doubts InSAR could see this precursor at all.
-- Viewer flood animation and timeline. Not done.
-- Lake-area series, probability map and forecast panel. Not done.
-
-## Data sources
-
-- Sentinel-1 and Sentinel-2: contains modified Copernicus Sentinel data, via AWS Earth Search (STAC catalogue, anonymous) and NASA ASF (Alaska Satellite Facility) for the Sentinel-1 cross-check.
-- Terrain: Copernicus GLO-30 DEM (30 m digital elevation model), public AWS open data. Contains Copernicus data.
-- Weather: Open-Meteo archive API, ERA5-based reanalysis, CC BY 4.0. Cite Open-Meteo and ERA5. The script notes it is free for non-commercial use.
-- three.js 0.186.1, MIT licence, for the viewer.
-- Published event numbers (volumes, wave height) come from papers cited in PLAN.md. Those papers disagree on some values, so quote a number only with its source.
-
-## How to run
-
-Raw data goes in `data/raw/` and is gitignored. Install the Python packages first:
-
-```
-pip install -r pipeline/requirements.txt
-```
-
-The pipeline scripts, run from `pipeline/`, in this order:
-
-```
-cd pipeline
-python 00_passes.py
-python 01_s2_fetch.py <max_cloud> <start> <end> [max_scenes]
-python 03_terrain.py
-python 04_weather.py
-python 05_velocity.py
-python 07_series_v2.py
-python 08_moving.py
-python 09_flowpath.py
-```
-
-`03_terrain.py` needs the DEM tile `N27E088.tif` placed in `data/raw/`. A NASA Earthdata login is needed only for the ASF cross-check. `02_offset_noise.py` is the noise measurement and `06_series.py` is retired.
-
-Tests, from the repo root:
-
-```
-python -m unittest sim.tests.test_core sim.tests.test_cascade
-```
-
-Viewer:
-
-```
-cd viewer
+```bash
+git clone https://github.com/jahaanb7/Pandora.git
+cd Pandora/viewer
 npm install
 python3 -m http.server 8080
 ```
 
-Then open http://localhost:8080.
+Open http://localhost:8080. Use `?site=bhote-koshi`, `?site=dig-tsho` or `?site=south-lhonak` to pick a flood.
 
-## Repo layout
+The viewer data is already in `viewer/data/`, so the steps above are all you need to run it.
+
+### Tests
+
+```bash
+# forecasting core and flood model (15 tests)
+python3 -m unittest sim.tests.test_core sim.tests.test_cascade
+
+# viewer logic
+cd viewer
+node test/sensors.test.mjs
+node test/check_village_collapse.mjs
+node test/importsite.test.mjs
+```
+
+### Rebuild a site's data (optional)
+
+```bash
+pip install -r pipeline/requirements.txt
+python3 pipeline/build_site.py bhote-koshi
+```
+
+This needs the Copernicus GLO-30 elevation tiles named in `sites/<id>/site.json`, placed in `data/raw/`. That folder is gitignored. The numbered scripts in `pipeline/` (`00_passes.py` to `09_flowpath.py`) rebuild the South Lhonak measurements from raw satellite data. Run them in order.
+
+## Project layout
 
 | Path | Contents |
 |---|---|
-| `PLAN.md` | Plan, data inventory, method, validation protocol |
-| `CRITIQUE.md` | Adversarial review of the plan and the fixes it forced |
-| `ARCHITECTURE.md` | System architecture notes |
-| `sim/` | Model, particle filter, baselines, scoring, flood cascade, tests |
-| `pipeline/` | Numbered data scripts and shared helpers |
-| `viewer/` | Three.js terrain viewer v0, procedural satellite models |
-| `data/processed/` | Small derived outputs (weather, flow path, displacement series, moving cells) |
-| `data/raw/`, `data/cache/` | Downloads. Gitignored. |
-| `video/` | Storyboard and scripts for stills of a planned video |
-| `tools/`, `diagrams/` | Terrain bake script; data-flow diagram |
+| `viewer/` | The browser tool: `main.js`, `ui/`, `models/`, `assets/`, `data/sites/` |
+| `sim/` | Slope model, particle filter, baselines, scoring, flood routing, tests |
+| `pipeline/` | Data scripts and the per-site build |
+| `sites/` | One config per flood: location, villages, facts and sources |
+| `docs/` | Fact sheet with sources (`FACTS.md`), design notes, screenshots |
+| `data/raw/` | Downloaded satellite data and terrain. Not committed. |
 
-## Limitations and honesty rules
+## Limitations
 
-- The stability model is a textbook infinite-slope model, stylised and not validated at this site. Buried-ice content in the moraine has no data and is a free parameter with a broad prior.
-- The flood model is 1D and diffusive (inertia ignored). Channel width, Manning roughness (a friction coefficient) and the sediment bulking factor are assumptions, not measurements. Only an order-of-magnitude comparison is intended.
-- The model structure includes a moraine-collapse mode and a calving term that come from papers written after the event. That is leakage, and it is why an "ignorance prior" run is planned beside the informed one.
-- One event cannot measure a false-alarm rate. Counts will be given as lake-months.
-- Real data: DEM, imagery, weather, published event numbers. Derived by me: displacement series. Modelled: moraine strength, buried ice, calving, the flood.
-- Illustrative frames (storyboard images, procedural satellites, positions not yet verified) are drawings, not data, and are tagged as such. The DEM predates the lake's growth, so the lake in terrain frames is smaller than the published pre-event area.
+- The flood model is 1-D and ignores inertia. Channel width, roughness and debris load are assumptions, not measurements.
+- On Bhote Koshi the arrival times are compared against the geopera reconstruction, which is itself a model, not a measurement.
+- One flood cannot measure a false-alarm rate.
 
-## Credits and licence
+## Data and credits
 
-Code is released under the MIT licence (see `LICENSE`). Built with help from AI coding tools (Claude Code, Codex). Satellite data from ESA Copernicus, NASA ASF and Open-Meteo, as listed above; their own terms apply to the data.
+- Contains modified Copernicus Sentinel data and Copernicus GLO-30 terrain (ESA). Sentinel-1 data accessed through the NASA Alaska Satellite Facility.
+- Weather from the Open-Meteo archive (ERA5 reanalysis), CC BY 4.0.
+- Bhote Koshi river path, settlement arrival times and reported figures from [geopera/bhotekoshi-2026-reconstruction](https://github.com/geopera/bhotekoshi-2026-reconstruction), MIT licence.
+- Village photos from Wikimedia Commons under CC BY and CC BY-SA. Each author and licence is listed in `viewer/assets/photos/credits.json` and in the app's Sources panel.
+- `docs/FACTS.md` gives the source for every fact shown in the app.
+
+## Licence
+
+Code is MIT (see `LICENSE`). Data and photos keep their own licences, listed above. Built with help from AI coding tools (Claude Code and Codex).
