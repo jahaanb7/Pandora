@@ -9,6 +9,7 @@ import { sampleFlood } from './ui/flood.js';
 import { prepareTerrainRaycast } from './ui/terrain-raycast.js';
 import { buildCorridor } from './ui/corridor.js';
 import { annotations } from './ui/annotations.js';
+import { lodGrid, lodStrip } from './ui/terrain-lod.js';
 import { tripTime, warning, suggest, SIGNAL_MIN } from './ui/sensors.js';
 import { wetPoints, visibleWetFraction } from './ui/camera-rig.js';
 import { countUp } from './ui/countup.js';
@@ -165,10 +166,11 @@ const overview = buildMesh(ovH, O.rows, O.cols, O.dx_m, O.dy_m, 0, 0, skip), cro
       diffuseColor.rgb *= 0.86 + 0.26 * (g1 * 0.6 + g2 * 0.4);
     `);
   }; });
+scene.add(lodGrid(overview, O.rows, O.cols, O.dx_m / 1000), lodGrid(crop, C.rows, C.cols, C.dx_m / 1000));
 { const endKm = Math.min(flood.path.d_km.at(-1), Math.max(...placesData.places.map(p => p.km)) + 6);
   const built = buildCorridor({ pathX: flood.path.x_km, pathZ: flood.path.z_km, pathD: flood.path.d_km, endKm, smoothHeight, Y, VE, material: crop.material,
     colorFor: (x, y, z, ny, t) => { const elev = y * 1000 / VE + LZ, n = 0.5 + (vn(x * 9, z * 9) - 0.5) * (1 - THREE.MathUtils.smoothstep(t, 0.9, 1.4)); const c = palette(elev, ny, n); if (t < 0.12) c.lerp(PAL.scree, 0.35 * (1 - t / 0.12)); return c; } });
-  corridor = built; scene.add(built.mesh); prepareTerrainRaycast(built.mesh); window.__corridorTris = built.triangles; }
+  corridor = built; scene.add(built.mesh); prepareTerrainRaycast(built.mesh); scene.add(lodStrip(built.mesh, 71)); window.__corridorTris = built.triangles; }
 function vn(x, y) { const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }; const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); const a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }
 { const p = [], ix = [], y = Y(LZ) + 0.004;
   for (let r = 0; r < C.rows - 1; r++) for (let q = 0; q < C.cols - 1; q++) if (lakeMask[r * C.cols + q] && lakeMask[r * C.cols + q + 1] && lakeMask[(r + 1) * C.cols + q] && lakeMask[(r + 1) * C.cols + q + 1]) {
@@ -681,7 +683,11 @@ for (const l of labels) { l.box = new Float64Array(4); l.x = l.y = NaN; }
 let satX = NaN, satY = NaN;
 // Precompute static framing outside the animation loop.
 topView();
+let perfJS = 0, perfRender = 0;
+window.__meshes = () => { const out = []; scene.traverse(o => { if (o.isMesh || o.isPoints) { const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); if (n > 5000) out.push([o.name || o.type, Math.round(n), o.visible, g.attributes.position.count]); } }); return out; };
+window.__perf = () => ({ js: +perfJS.toFixed(2), render: +perfRender.toFixed(2), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr });
 renderer.setAnimationLoop(ms => {
+  const T0 = performance.now();
   const raw = previous === null ? 0 : (ms - previous) / 1000, dt = Math.min(raw, 0.1); previous = ms;
   if (watching) { minute = Math.min(Number(slider.max), minute + dt * dir.rate(minute)); if (minute >= Number(slider.max)) { minute = Number(slider.max); setWatching(false); setTimeout(() => { if (!watching && slidesEl.hidden) showSlide(0); }, 1400); } updateFlood(); }
   const act = watching ? dir.active(minute) : null; if (act !== shownAct) { shownAct = act; for (const l of labels) l.element.classList.toggle('active', l.place === act); fillImpact(act); }
@@ -769,8 +775,9 @@ renderer.setAnimationLoop(ms => {
 
   }
   tickMasts(performance.now() / 1000);
-  sensPin.layer.hidden = !(tab === 'sensors' && !panel.classList.contains('closed')) || !slidesEl.hidden; if (!sensPin.layer.hidden) sensPin.update(camera, innerWidth, innerHeight);
+  { const off = !(tab === 'sensors' && !panel.classList.contains('closed')) || !slidesEl.hidden; if (sensPin.layer.hidden !== off) sensPin.layer.hidden = off; if (!off) sensPin.update(camera, innerWidth, innerHeight); }
   if (!slidesEl.hidden) annos.update(camera, innerWidth, innerHeight);
-  if (srcPin) { const on = slidesEl.hidden && (preset === 'lake' || preset === 'valley'); srcPin.layer.hidden = !on; if (on) srcPin.update(camera, innerWidth, innerHeight); }
-  renderer.render(scene, camera);
+  if (srcPin) { const on = slidesEl.hidden && (preset === 'lake' || preset === 'valley'); if (srcPin.layer.hidden !== !on) srcPin.layer.hidden = !on; if (on) srcPin.update(camera, innerWidth, innerHeight); }
+  const T1 = performance.now(); renderer.render(scene, camera); const T2 = performance.now();
+  perfJS += (T1 - T0 - perfJS) * 0.05; perfRender += (T2 - T1 - perfRender) * 0.05;
 });
