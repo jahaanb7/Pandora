@@ -1,16 +1,16 @@
 // 12 storyboard frames for the 2-minute video. Each returns a THREE.Group for sketch-to-3d.
-// Real: terrain, lake outline (flood-filled from the DEM), radar shadow/layover (local test), flood path (steepest descent).
+// Real: terrain, lake outline (flood-filled from the DEM), radar shadow/layover (local test), flood path (spill route, minimax search).
 // ILLUSTRATIVE (marked in STORYBOARD.md): slab location, arrows, particle clouds, probability colours, bars, board.
 import * as L from './lib.js';
 
-const slabPose = (THREE) => { const s = L.slabSpot(); const p = L.pt(s.r, s.q, 0.07); return { s, p }; };
+const slabPose = () => { const s = L.slabSpot(); const p = L.pt(s.r, s.q, 0.07); return { s, p }; };
 const ramp = (p) => (p < 0.02 ? null : p < 0.3 ? '#f2d16b' : p < 0.7 ? '#ef8a3a' : '#d9261c');
 
 function slabMesh(THREE, tilt = 0) {
-  const { p } = slabPose(THREE); const m = L.box(THREE, 0.5, 0.16, 0.34, '#bcd4e6', p); m.rotation.z = tilt; m.name = 'slab'; return m;
+  const { p } = slabPose(); const m = L.box(THREE, 0.5, 0.16, 0.34, '#bcd4e6', p); m.rotation.z = tilt; m.name = 'slab'; return m;
 }
 function cloud(THREE, n, spread, color, seed) {
-  const g = new THREE.Group(), rnd = L.rng(seed), { p } = slabPose(THREE);
+  const g = new THREE.Group(), rnd = L.rng(seed), { p } = slabPose();
   for (let i = 0; i < n; i++) {
     const s = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), L.mat(THREE, color));
     s.position.set(p[0] + (rnd() - 0.5) * spread * 2, p[1] + 0.25 + rnd() * spread * 1.4, p[2] + (rnd() - 0.5) * spread * 2); g.add(s);
@@ -42,10 +42,10 @@ const F = {
   f04: (THREE) => withBase(THREE, { color: (r, q, z) => { if (L.isLake(r, q)) return '#2f78b5'; const c = L.radarClass(r, q, 78, 39); return c === 1 ? '#d9261c' : c === 2 ? '#2b3042' : L.baseColor(r, q, z); } }),
   // 5 motion visible in the data (illustrative arrows on the slope)
   f05: (THREE) => {
-    const g = withBase(THREE, CW()); g.add(slabMesh(THREE, 0)); const { s } = slabPose(THREE), rnd = L.rng(3);
+    const g = withBase(THREE, CW()); g.add(slabMesh(THREE, 0)); const { s } = slabPose(), rnd = L.rng(3);
     for (let i = 0; i < 9; i++) {
       const r = s.r + Math.round((rnd() - 0.5) * 5), q = s.q + Math.round((rnd() - 0.5) * 5), [e, n] = L.grad(r, q), sl = Math.hypot(e, n) || 1e-6, a = L.pt(r, q, 0.1);
-      const len = 0.3 + 0.08 * i, d = [-e / sl, -sl * L.VE / Math.max(1, 1) * 0.5, n / sl], m = Math.hypot(...d);
+      const len = 0.3 + 0.08 * i, d = [-e / sl, -sl * L.VE * 0.5, n / sl], m = Math.hypot(...d);
       g.add(L.arrow(THREE, a, [a[0] + (d[0] / m) * len, a[1] + (d[1] / m) * len, a[2] + (d[2] / m) * len], '#d9261c', 0.03));
     }
     return g;
@@ -55,6 +55,7 @@ const F = {
   // 7 each pass prunes them
   f07: (THREE) => { const g = withBase(THREE, CW()); g.add(slabMesh(THREE, 0), cloud(THREE, 9, 0.25, '#d9261c', 5)); return g; },
   // 8 where: illustrative prior probability map from real slopes
+  // 8 ILLUSTRATIVE: uncalibrated generic prior on real slopes (steep rock/ice faces light up); replace with real model output before any public use
   f08: (THREE) => withBase(THREE, { color: (r, q, z) => (L.isLake(r, q) ? '#2f78b5' : ramp(L.failProb(r, q)) || L.baseColor(r, q, z)) }),
   // 9 blind test: timeline with a wall at the data cutoff
   f09: (THREE) => {
@@ -64,21 +65,23 @@ const F = {
     return g;
   },
   // 10 scorecard (PLACEHOLDER: equal bars until real scores exist)
+  // 10 PLACEHOLDER: equal bars; never ship without real scores
   f10: (THREE) => {
     const g = new THREE.Group(); g.add(L.box(THREE, 4.2, 0.1, 1.6, '#cfc7b6', [0, -0.05, 0]));
     ['#3b6fb0', '#9a9a9a', '#9a9a9a'].forEach((c, k) => [0, 1, 2].forEach((j) => g.add(L.box(THREE, 0.28, 0.8, 0.28, c, [-1.4 + j * 1.4 + (k - 1) * 0.36, 0.4, 0]))));
     return g;
   },
-  // 11 the flood: real steepest-descent path from the lake outlet
+  // 11 the flood: real spill route from the lake over its lowest pass (village markers ILLUSTRATIVE)
   f11: (THREE) => {
     const g = withBase(THREE), path = L.floodPath(), pts = path.map(([r, q]) => new THREE.Vector3(...L.pt(r, q, 0.02)));
     if (pts.length > 3) {
       const curve = new THREE.CatmullRomCurve3(pts); g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, pts.length * 2), 0.07, 8, false), L.mat(THREE, '#3b9de0')));
-      [0.45, 0.7, 0.92].forEach((f) => { const p = curve.getPoint(f); g.add(L.box(THREE, 0.16, 0.12, 0.16, '#c9473a', [p[0] ?? p.x, (p.y ?? 0) + 0.06, p.z])); });
+      [0.45, 0.7, 0.92].forEach((f) => { const p = curve.getPoint(f); g.add(L.box(THREE, 0.16, 0.12, 0.16, '#c9473a', [p.x, p.y + 0.06, p.z])); });
     }
     return g;
   },
   // 12 triage board (PLACEHOLDER: staircase = rank order only, no values)
+  // 12 PLACEHOLDER: staircase = rank order only, no values
   f12: (THREE) => {
     const g = new THREE.Group(); g.add(L.box(THREE, 4.6, 0.1, 1.4, '#cfc7b6', [0, -0.05, 0]));
     for (let i = 0; i < 6; i++) { const h = 1.2 - i * 0.18; g.add(L.box(THREE, 0.55, h, 0.7, i === 0 ? '#d9261c' : '#8d8679', [-1.95 + i * 0.78, h / 2, 0])); }

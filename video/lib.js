@@ -101,7 +101,7 @@ export function satellite(THREE, s = 1, body = '#c9ced6') {
   g.add(box(THREE, 0.32 * s, 0.22 * s, 0.5 * s, body), box(THREE, 1.0 * s, 0.02 * s, 0.38 * s, '#1f3a6b', [0.68 * s, 0, 0]), box(THREE, 1.0 * s, 0.02 * s, 0.38 * s, '#1f3a6b', [-0.68 * s, 0, 0]));
   const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.16 * s, 0.03 * s, 24), mat(THREE, '#e8e8e8')); dish.position.set(0, -0.14 * s, 0); g.add(dish); return g;
 }
-// steepest-descent path from the lake outlet (lowest non-lake neighbour of the lake) over the real DEM
+// spill route over the real DEM: where the lake overflows its lowest pass, then down the valley floor to the tile edge (minimax path, not steepest descent)
 export function floodPath() {
   // spill route: expand from the lake in order of (highest elevation passed so far, then own elevation), like water filling and overflowing.
   // The first tile-edge cell reached is where the lake spills over its lowest pass; trace parents back to the lake.

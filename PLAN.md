@@ -44,10 +44,14 @@ If the data gate (section 8, hour 4) fails, we publish the negative result and s
 - Sentinel-2 L2A: about 11-15 scenes per month (overlapping tiles), but scenes with scene-level cloud under 30 percent were 0 in May-Aug 2022 and Jun-Aug 2023 (1 in Sep 2023, dated 6 Sep, 29 percent).
   Cloud is scene-level, not over the lake; real usable counts are lower. Clear winter months give 5-11. After the failure there are many clear scenes from early Nov 2023.
 - Consequence: optical offset tracking works Oct-May; during Jun-Sep only radar sees the moraine. The model must hand off between sensors and must not claim optical lead time in the monsoon.
-### 3B. Detectability budget (must be computed in hour 0, because it can kill the lead-time claim)
-Reported moraine speed >15 m/yr [SUM, unverified] means about 0.5 m per 12 days, i.e. about 0.05 pixel at 10 m. Typical optical correlation noise is a fraction of a pixel [MEM, check],
-so single pairs cannot see it; only baselines of weeks to months can (6 months = about 7 m = 0.7 pixel). Radar amplitude tracking has the same pixel limit; phase InSAR decorrelates at this speed.
-Therefore: state honestly that forecasts react to seasonal acceleration over weeks-to-months baselines, not to day-scale changes, and report the measured noise vs signal table before building anything on it.
+- CHECKED against NASA ASF (authoritative, SLC products; 2026-12-13): 406 Sentinel-1 scenes over the lake, 2016-10 to 2023-10-02: Sentinel-1A descending track 48 (194), Sentinel-1A ascending track 12 (205),
+  Sentinel-1B only 7 scenes in total. So the whole record is 12-day repeat per track, no 6-day data, and the blind window (after 2021-12-31) holds 100 Sentinel-1A scenes. AWS mirror matched (410 GRD).
+  Scripts: pipeline/00_passes.py; Sentinel-2: 1339 scenes in the same period, 248 under 30 percent scene cloud.
+### 3B. Detectability budget (MEASURED, pipeline/02_offset_noise.py, real Sentinel-2 red band, Nov 2020 pairs, 10 m pixels, 64 px patches)
+Robust per-patch noise sigma (spread of tracked shifts after removing the median shift; includes real glacier motion and terrain effects, so an upper bound): 0.06 to 0.19 px (0.6 to 1.9 m) for baselines of 3 to 20 days, about 1280 patches per pair.
+Reported moraine speed >15 m/yr [SUM, unverified] equals only 0.012 to 0.082 px over those baselines: far below the per-patch noise. Longer baselines help: 3 months is about 0.37 px (SNR about 2.6 per patch), 6 months about 0.74 px (SNR about 5).
+Averaging many patches over the moraine zone should help, but errors are spatially correlated, so do not assume a square-root gain; measure it.
+Conclusion (state it in the demo): optical tracking can resolve seasonal acceleration over baselines of months; it cannot give day- or week-scale warning at 15 m/yr. Lead-time claims must be measured, not assumed.
 Pre-work rule: confirm what the hackathon allows to be downloaded or coded beforehand.
 
 ## 4. Method
@@ -147,7 +151,7 @@ Expected attacks and answers: "one event" (agreed; windows, baselines, seeds); "
 - Quality bar (replaces "toy quality"): ship fewer things, finished. Must-haves: real terrain + lake, one real displacement series, filter with ESS panel, blind hindcast with baselines,
   3D probability map from the real model, one flood path, polished 2-min video. Cut instead of half-doing: Imja panel, extra ablations, extra lakes.
 - Tension to manage: a technical judge will test the numbers while the hero is the visuals. Rule: every number on screen comes from a run; placeholders never ship.
-- RISK found: free disk is only about 2.6 GB. ERA5, Sentinel-2 stacks and HyP3 products are large; plan streaming/cropping and delete as we go, or use an external drive.
+- RISK found earlier: free disk was about 2.6 GB (19 GB free later the same day, so it varies). ERA5, Sentinel-2 stacks and HyP3 products are large; plan streaming/cropping and delete as we go, or use an external drive.
 
 ## 13. Video assets (built 2026-12-13, stills only)
 video/STORYBOARD.md (12 frames mapped to 2:00, real vs illustrative flagged), video/contact-sheet.png, video/lib.js + frames.js (scenes from the real DEM),
