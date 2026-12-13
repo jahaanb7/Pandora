@@ -8,8 +8,8 @@ For the full story (the floods, the pipeline and why it matters) see [docs/OVERV
 
 ## Features
 
-- Three real floods: Bhote Koshi 2026 (Nepal–China border), Dig Tsho 1985 (Nepal) and South Lhonak 2023 (Sikkim, India), each on 30 m Copernicus terrain.
-- Intro: a short scroll through the problem and the three steps (simulate, place sensors, plan the evacuation), each with a button into the tool. Skipped when the URL has `?site=` or `?intro=0`.
+- Three real floods: Bhote Koshi 2026 (Nepal–China border), Dig Tsho 1985 (Nepal) and South Lhonak 2023 (Sikkim, India), each on 30 m Copernicus terrain, with detailed relief along the river corridor and a terrain apron so the map never ends in empty sky.
+- Intro: a 10-second animated sequence on first load. It shows the problem (three real photos and three figures from the record), then the three steps (simulate, place sensors, plan the evacuation) with a screenshot of each, and opens the tool. There is no skip button. A URL with `?site=` or `?intro=0` goes straight to the tool.
 - Watch the flood: the replay runs fast between villages and slows down at each one. Houses collapse under a dust cloud and a one-line fact from the record appears. Pause and resume at any point.
 - Pipeline walkthrough: six slides, from satellite data to sensor placement, with 3D pins on the lake, moraine and satellite.
 - Simulate: change the released volume, debris load, breach time, channel width and roughness, and the flood runs again in the browser. 30 runs with varied inputs are compared from above, and the run closest to the record is highlighted. The runs use background Web Workers, so the page stays smooth.
@@ -41,6 +41,8 @@ For the full story (the floods, the pipeline and why it matters) see [docs/OVERV
 
 ## Getting started
 
+The viewer is deployed on Cloudflare Pages from `viewer/`, and every push to `main` redeploys it. To run your own copy locally:
+
 You need Node.js 18 or newer and Python 3.10 or newer.
 
 ```bash
@@ -49,7 +51,7 @@ cd Pandora/viewer
 python3 -m http.server 8080
 ```
 
-Open http://localhost:8080. Use `?site=bhote-koshi`, `?site=dig-tsho` or `?site=south-lhonak` to pick a flood.
+Open http://localhost:8080 (the same page the deployed site serves). Use `?site=bhote-koshi`, `?site=dig-tsho` or `?site=south-lhonak` to pick a flood.
 
 The viewer data is already in `viewer/data/` and three.js, geotiff.js and Motion are copied into `viewer/vendor/`, so the steps above are all you need. `viewer/` is a static site: deploy it to any static host with `viewer` as the root folder and no build command. Run `npm install && npm run vendor` to update the vendored libraries.
 
