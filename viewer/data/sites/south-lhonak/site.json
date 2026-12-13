@@ -39,8 +39,8 @@
   },
   {
    "label": "Deaths recorded",
-   "value": "at least 24",
-   "source": "Mohanty et al., Scientific Reports (file read)",
+   "value": "55 dead, 74 missing",
+   "source": "Sattar et al., Science 2025 (SSDMA survey)",
    "tag": "PUBLISHED"
   },
   {
@@ -63,7 +63,7 @@
  "lede": "The lake burst on 3 October 2023 and destroyed the Teesta III dam.",
  "story": [
   "A landslide of about 14.7 million m\u00b3 fell into the lake and sent a wave over its moraine. About 50 million m\u00b3 of water drained in hours.",
-  "The flood ran roughly 150 km down the Teesta. It took out the Chungthang dam and killed at least 24 people.",
+  "The flood ran roughly 150 km down the Teesta. It took out the Chungthang dam. 55 people died and 74 are still missing.",
   "Nobody was warned in time. So we asked a narrower question: with only the satellite data that existed before 2022, could a forecaster have seen it coming?"
  ],
  "hindcast": true,
