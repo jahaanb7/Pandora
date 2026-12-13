@@ -19,7 +19,7 @@ export function buildVillages(scene, places, pathAt, terrainHeight, VE) {
       const rise = y - p.y; if (rise < -0.004 || rise > reach * 0.9) continue;
       const slope = Math.abs(terrainHeight(x + 0.04, z) - y) + Math.abs(terrainHeight(x, z + 0.04) - y); if (slope > 0.03) continue;
       if (pts.some(q => Math.hypot(q.x - x, q.z - z) < 0.15)) continue;
-      pts.push({ x, y, z, yaw: Math.atan2(p.z - z, p.x - x) + (rand() < .5 ? 0 : Math.PI / 2), s: 0.85 + rand() * 0.5 });
+      pts.push({ x, y, z, yaw: Math.atan2(p.z - z, p.x - x) + (rand() < .5 ? 0 : Math.PI / 2), s: 0.85 + rand() * 0.5, r: Math.hypot(x - p.x, z - p.z), dur: 1.6 + rand() * 1.6, spin: 2 + rand() * 4, tilt: 0.7 + rand() * 0.9, side: rand() - 0.5 });
     }
     const walls = new THREE.InstancedMesh(wallG, wallM, pts.length), roofs = new THREE.InstancedMesh(roofG, roofM, pts.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const wallDry = new THREE.Color('#e8e2d4'), roofDry = [new THREE.Color('#b9533a'), new THREE.Color('#4f7d98'), new THREE.Color('#8e9a9a')];
@@ -28,15 +28,38 @@ export function buildVillages(scene, places, pathAt, terrainHeight, VE) {
     const water = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b86a35', transparent: true, opacity: 0.8, roughness: 0.18, metalness: 0.15, depthWrite: false, side: THREE.DoubleSide }));
     water.visible = false; water.renderOrder = 3; scene.add(water);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, opacity: 0, depthWrite: false })); ring.renderOrder = 4; scene.add(ring);
-    out.push({ place, p, walls, roofs, water, ring, pts, wallDry, roofDry, wet: false, ringT: -1, level: 0 });
+    const ahead = pathAt(place.km + 0.6), behind = pathAt(Math.max(0, place.km - 0.6)), flowDir = new THREE.Vector3(ahead.x - behind.x, 0, ahead.z - behind.z).normalize();
+    const debris = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.012, 0.018), new THREE.MeshStandardMaterial({ color: '#7a5a3c', roughness: 1 }), pts.length * 3); debris.frustumCulled = false; debris.count = pts.length * 3; scene.add(debris);
+    out.push({ flowDir, debris, key: '', place, p, walls, roofs, water, ring, pts, wallDry, roofDry, wet: false, ringT: -1, level: 0 });
   }
   const mud = new THREE.Color('#9a6a44'), mudRoof = new THREE.Color('#5a3f2c');
   let show = true;
   return {
-    setVisible(b) { show = b; for (const v of out) { v.walls.visible = v.roofs.visible = v.ring.visible = b; if (!b) v.water.visible = false; } },
+    setVisible(b) { show = b; for (const v of out) { v.walls.visible = v.roofs.visible = v.ring.visible = v.debris.visible = b; if (!b) v.water.visible = false; } },
     houses: out.reduce((n, v) => n + v.pts.length, 0),
-    update(depthAt, time, dt) {   // depthAt(place) = modelled channel depth now, in metres
+    update(depthAt, time, dt, minute = 0) {   // depthAt(place) = modelled channel depth now, in metres
+      const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), P = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), ease = x => x * x * (3 - 2 * x);
       for (const v of out) {
+        const arrival = v.place.arrival_min ?? 1e9, key = `${Math.round(minute * 12)}|${arrival}`;
+        if (key !== v.key) {
+          v.key = key;
+          v.pts.forEach((h, i) => {
+            const u = Math.min(1, Math.max(0, (minute - (arrival + h.r * 7 + h.side * 0.4)) / h.dur)), e = ease(u);
+            if (u <= 0) { Q.setFromAxisAngle(UP, h.yaw); M.compose(P.set(h.x, h.y, h.z), Q, S.setScalar(h.s)); }
+            else {
+              const travel = e ** 1.4 * 0.55;
+              P.set(h.x + v.flowDir.x * travel - v.flowDir.z * h.side * travel * 0.6, h.y + Math.sin(u * Math.PI) * 0.012 - e * 0.012, h.z + v.flowDir.z * travel + v.flowDir.x * h.side * travel * 0.6);
+              E.set(h.tilt * e * (h.side > 0 ? 1 : -1), h.yaw + h.spin * e, h.tilt * e * 0.6); Q.setFromEuler(E); S.setScalar(h.s * (1 - ease(Math.max(0, (u - 0.7) / 0.3))));
+              M.compose(P, Q, S);
+            }
+            v.walls.setMatrixAt(i, M); v.roofs.setMatrixAt(i, M);
+            for (let k = 0; k < 3; k++) {   // three pieces of debris per house, released as it breaks up
+              const du = Math.min(1, Math.max(0, (minute - (arrival + h.r * 7 + h.side * 0.4) - h.dur * 0.25) / 5)), sc = du > 0 && du < 1 ? Math.sin(du * Math.PI) ** 0.5 : 0, tr = (0.1 + du * (0.7 + k * 0.25));
+              P.set(h.x + v.flowDir.x * tr + (k - 1) * 0.02, h.y + 0.006 + Math.sin(du * 9 + k) * 0.004, h.z + v.flowDir.z * tr + (h.side * 0.4 + (k - 1) * 0.03)); Q.setFromAxisAngle(UP, du * 8 + k * 2); M.compose(P, Q, S.setScalar(sc)); v.debris.setMatrixAt(i * 3 + k, M);
+            }
+          });
+          v.walls.instanceMatrix.needsUpdate = v.roofs.instanceMatrix.needsUpdate = v.debris.instanceMatrix.needsUpdate = true;
+        }
         const d = depthAt(v.place), on = d >= 0.4;
         v.level += (Math.max(d, 0) - v.level) * Math.min(1, dt * 4);
         v.water.visible = show && (on || v.level > 0.3);

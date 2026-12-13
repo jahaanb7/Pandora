@@ -79,7 +79,7 @@ for cm in cfg.get("compare", []):
     inside = None if val is None else bool(cm["observed_low"] * 0.8 <= val <= cm["observed_high"] * 1.2)
     cmp_out.append({**cm, "modelled": None if val is None else round(float(val), 1), "within_20pct_of_range": inside})
     print("  compare:", cm["label"], "-> modelled", None if val is None else round(float(val), 1), cm["unit"], "| observed", cm["observed_low"], "-", cm["observed_high"], "| ok" if inside else "| outside" if inside is False else "")
-pub = {k: cfg[k] for k in ("id", "name", "region", "range", "lake", "event", "scenario", "observed", "problem", "short", "kicker", "title", "lede", "story", "hindcast", "stats")}; pub["compare"] = cmp_out; pub["path_km"] = round(float(dk[-1]), 1); json.dump(pub, open(f"{OUT}/site.json", "w"), indent=1)
+pub = {k: cfg[k] for k in ("id", "name", "region", "range", "lake", "event", "scenario", "observed", "problem", "short", "kicker", "title", "lede", "story", "hindcast", "stats", "facts")}; pub["compare"] = cmp_out; pub["path_km"] = round(float(dk[-1]), 1); json.dump(pub, open(f"{OUT}/site.json", "w"), indent=1)
 idx = sorted(d for d in os.listdir("viewer/data/sites") if os.path.isdir(f"viewer/data/sites/{d}")); json.dump({"sites": idx}, open("viewer/data/sites/index.json", "w"))
 for q in places: print(f"  {q['name']:11s} km {q['km']:6.1f}  z {q['ground_m']:5d} m  off-path {q['off_path_km']}  arrives {q['arrival_min']} min  peak depth {q['peak_depth_m']} m")
 print("path length", round(float(dk[-1]), 1), "km; stations", stations)

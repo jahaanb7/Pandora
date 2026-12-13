@@ -52,7 +52,7 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
   geometry.computeVertexNormals();
   const uniforms = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-    uTime: { value: 0 }, uFront: { value: 0 },
+    uTime: { value: 0 }, uFront: { value: 0 }, uNormalMap: { value: null }, uFoamMap: { value: null },
     uLength: { value: total }, uWidth: { value: width },
   };
   const material = new THREE.ShaderMaterial({
@@ -80,7 +80,7 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
     `,
     fragmentShader: `
       #include <fog_pars_fragment>
-      uniform float uTime, uFront, uLength, uWidth;
+      uniform float uTime, uFront, uLength, uWidth; uniform sampler2D uNormalMap, uFoamMap;
       varying vec2 vUv;
       varying float vDepth;
       varying vec3 vWorldPosition;
@@ -138,14 +138,21 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         vec3 along = normalize((dy * ux.x - dx * uy.x) * orientation);
         vec3 normal = normalize(vWorldNormal - across * gradient.x * 0.24
                               - along * (gradient.y * 0.07 + cos(phase) * deep * 0.14));
+        vec2 wuv = vWorldPosition.xz * 16.0;
+        vec3 r1 = texture2D(uNormalMap, wuv + vec2(uTime * 0.31, uTime * 0.17)).xyz * 2.0 - 1.0;
+        vec3 r2 = texture2D(uNormalMap, wuv * 2.3 + vec2(-uTime * 0.27, uTime * 0.41)).xyz * 2.0 - 1.0;
+        vec2 ripple = (r1.xy + r2.xy * 0.55) * mix(0.5, 1.0, deep);
+        normal = normalize(normal + across * ripple.x * 0.26 + along * ripple.y * 0.26);
+        float foamTex = texture2D(uFoamMap, wuv * 0.5 + vec2(uTime * 0.08, -uTime * 0.05)).r;
+        water = mix(water, vec3(0.94, 0.94, 0.87), bankFoam * foamTex * 0.9);
         vec3 sun = normalize(vec3(-6.0, 5.0, -4.0));
         vec3 view = normalize(cameraPosition - vWorldPosition);
         float diffuse = max(dot(normal, sun), 0.0);
-        float specular = pow(max(dot(normal, normalize(sun + view)), 0.0), 48.0);
+        float specular = pow(max(dot(normal, normalize(sun + view)), 0.0), 110.0);
         float fresnel = pow(1.0 - max(dot(normal, view), 0.0), 5.0);
         water *= 0.70 + diffuse * 0.40;
-        water += vec3(1.0, 0.95, 0.82) * specular * (1.0 - foam) * 0.32;
-        water = mix(water, vec3(0.55, 0.64, 0.70), fresnel * 0.18 * (1.0 - foam));
+        water += vec3(1.0, 0.95, 0.82) * specular * (1.0 - foam) * 0.85;
+        water = mix(water, vec3(0.62, 0.72, 0.78), fresnel * 0.38 * (1.0 - foam));
         float bank = smoothstep(0.0, 0.045, edge);
         float frontFade = smoothstep(0.0, 0.003, distanceToFront);
         gl_FragColor = vec4(water, bank * frontFade * mix(0.80, 0.95, deep));

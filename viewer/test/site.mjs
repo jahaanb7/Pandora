@@ -16,11 +16,13 @@ for (const site of ['south-lhonak', 'dig-tsho']) {
     await p.click('[data-tab=villages]'); await p.waitForTimeout(500); ok(`${tag}: village rows`, await p.locator('.place').count() >= 5);
     await p.locator('.place button').nth(1).click(); await p.waitForTimeout(2500); ok(`${tag}: selection card`, await p.locator('#selection').isVisible());
     if (w === 1440) await p.screenshot({ path: `${out}/${site}-villages.png` });
-    const before = await p.evaluate('window.__camInfo().minute'); await p.click('[data-tab=event]'); await p.click('#watch'); await p.waitForTimeout(2500);
+    const before = await p.evaluate('window.__camInfo().minute'); await p.click('[data-tab=event]'); await p.locator('#watch-bar').click(); await p.waitForTimeout(2500);
     ok(`${tag}: watch plays flood`, (await p.evaluate('window.__camInfo().minute')) > before);
     await p.evaluate('window.__setMinute(60)'); await p.waitForTimeout(4000); if (w === 1440) await p.screenshot({ path: `${out}/${site}-flood.png` });
     await p.click('[data-tab=numbers]'); await p.waitForTimeout(2200); ok(`${tag}: three charts`, await p.locator('svg.chart').count() === 3);
     if (w === 1440) await p.screenshot({ path: `${out}/${site}-numbers.png` });
+    await p.click('[data-tab=pipeline]'); await p.waitForTimeout(500); ok(`${tag}: pipeline steps`, await p.locator('#steps button').count() === 5); await p.click('#steps li:nth-child(4) button'); ok(`${tag}: step evidence`, (await p.locator('#step-body .ev p').innerText()).length > 10);
+    await p.click('[data-tab=scenarios]'); await p.click('#ens-run'); await p.waitForSelector('#ens-out:not([hidden])', { timeout: 60000 }); ok(`${tag}: ensemble lines`, await p.locator('#ch-fan polyline').count() >= 30); if (w === 1440) await p.screenshot({ path: `${out}/${site}-scenarios.png` });
     await p.click('[data-tab=check]'); await p.waitForTimeout(500); ok(`${tag}: record rows`, await p.locator('.compare .row').count() >= 1); ok(`${tag}: blind test only for hindcast`, (await p.locator('#warning').isVisible()) === (site === 'south-lhonak'));
     await p.fill('#vol', String(await p.evaluate(() => Number(document.querySelector('#vol').max)))).catch(() => {});
     ok(`${tag}: no console errors ${errs.slice(0, 2)}`, !errs.length); await p.close();

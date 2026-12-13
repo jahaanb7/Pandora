@@ -71,3 +71,16 @@ export function peaks(host, km, peakQ, marks, observed, label) {
   });
   observed.forEach(o => { const x = X(o.km); el('line', { x1: x, x2: x, y1: Y(o.lo), y2: Y(o.hi), stroke: '#d6f06b', 'stroke-width': 6, 'stroke-linecap': 'round', opacity: .9 }, svg); txt(svg, x + 9, Y(o.hi) + 4, 'recorded', 'cl'); });
 }
+
+// Ensemble fan: every scenario's flow at one village (thin), the chosen one (bold).
+export function fan(host, runs, best, tmax, label) {
+  const W = 640, H = 220, m = { l: 54, r: 14, t: 14, b: 32 }, ymax = nice(Math.max(...runs.flatMap(r => r.q)) * 1.05);
+  const X = t => m.l + (t / tmax) * (W - m.l - m.r), Y = q => H - m.b - (q / ymax) * (H - m.t - m.b), svg = start(host, W, H, label);
+  for (const f of [0, 0.5, 1]) txt(svg, m.l - 8, Y(ymax * f) + 4, fmt(ymax * f), 'ct', 'end');
+  el('line', { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: 'rgba(255,255,255,.3)' }, svg);
+  for (let t = 0; t <= tmax; t += 60) txt(svg, X(t), H - m.b + 16, `${t}`, 'ct', 'middle');
+  txt(svg, W - m.r, H - m.b - 6, 'minutes after the breach', 'ct', 'end');
+  const line = (r, attrs) => el('polyline', { points: r.q.map((q, k) => `${X(r.t[k]).toFixed(1)},${Y(q).toFixed(1)}`).join(' '), fill: 'none', 'stroke-linejoin': 'round', ...attrs }, svg);
+  runs.forEach((r, i) => { if (r !== best) { const p = line(r, { stroke: 'rgba(255,255,255,.28)', 'stroke-width': 1.2, class: 'fanline' }); p.style.animationDelay = `${i * 40}ms`; } });
+  const b = line(best, { stroke: '#d6f06b', 'stroke-width': 3, class: 'fanbest' });
+}

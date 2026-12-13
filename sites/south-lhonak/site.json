@@ -1,153 +1,183 @@
 {
-  "id": "south-lhonak",
-  "name": "South Lhonak Lake",
-  "region": "Sikkim, India",
-  "range": "Eastern Himalaya",
-  "tile": "N27E088",
-  "lake": {
-    "lat": 27.9127,
-    "lon": 88.1968,
-    "elevation_m": 5195
+ "id": "south-lhonak",
+ "name": "South Lhonak Lake",
+ "region": "Sikkim, India",
+ "range": "Eastern Himalaya",
+ "tile": "N27E088",
+ "lake": {
+  "lat": 27.9127,
+  "lon": 88.1968,
+  "elevation_m": 5195
+ },
+ "window": {
+  "lat_min": 27.15,
+  "lat_max": 27.95,
+  "lon_min": 88.15,
+  "lon_max": 88.9
+ },
+ "crop_half_km": 8.0,
+ "event": {
+  "date": "2023-10-03",
+  "title": "3 October 2023",
+  "summary": "A moraine collapse sent a wave across the lake; the flood ran down the Teesta valley.",
+  "sources": [
+   "Sattar et al., Science 387, eads2659 (2025)",
+   "Mohanty et al., Scientific Reports"
+  ]
+ },
+ "scenario": {
+  "V_w_Mm3": 50,
+  "T_h": 1.5,
+  "n": 0.07,
+  "Cv": 0.4,
+  "wscale": 1.0
+ },
+ "places": [
+  {
+   "name": "Lachen",
+   "lat": 27.7304,
+   "lon": 88.55,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
   },
-  "window": {
-    "lat_min": 27.15,
-    "lat_max": 27.95,
-    "lon_min": 88.15,
-    "lon_max": 88.9
+  {
+   "name": "Singhik",
+   "lat": 27.5214,
+   "lon": 88.5559,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
   },
-  "crop_half_km": 8.0,
-  "event": {
-    "date": "2023-10-03",
-    "title": "3 October 2023",
-    "summary": "A moraine collapse sent a wave across the lake; the flood ran down the Teesta valley.",
-    "sources": [
-      "Sattar et al., Science 387, eads2659 (2025)",
-      "Mohanty et al., Scientific Reports"
-    ]
+  {
+   "name": "Mangan",
+   "lat": 27.5097,
+   "lon": 88.5221,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
   },
-  "scenario": {
-    "V_w_Mm3": 50,
-    "T_h": 1.5,
-    "n": 0.07,
-    "Cv": 0.4,
-    "wscale": 1.0
+  {
+   "name": "Dikchu",
+   "lat": 27.4034,
+   "lon": 88.5002,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
   },
-  "places": [
-    {
-      "name": "Lachen",
-      "lat": 27.7304,
-      "lon": 88.55,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Singhik",
-      "lat": 27.5214,
-      "lon": 88.5559,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Mangan",
-      "lat": 27.5097,
-      "lon": 88.5221,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Dikchu",
-      "lat": 27.4034,
-      "lon": 88.5002,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Chungthang",
-      "snap_ground_m": 1790,
-      "source": "approximate: first path point below 1,790 m (elevation from memory, unverified)",
-      "approx": true
-    }
+  {
+   "name": "Chungthang",
+   "snap_ground_m": 1790,
+   "source": "approximate: first path point below 1,790 m (elevation from memory, unverified)",
+   "approx": true
+  }
+ ],
+ "observed": [
+  {
+   "label": "Water drained",
+   "value": "about 50 million m3",
+   "source": "Sattar et al., Science 2025 (abstract read)",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Landslide into lake",
+   "value": "14.7 million m3",
+   "source": "Sattar et al., Science 2025 (abstract read)",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Deaths recorded",
+   "value": "at least 24",
+   "source": "Mohanty et al., Scientific Reports (file read)",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Distance lake to Chungthang",
+   "value": "about 63 km (62 to 65 in sources)",
+   "source": "search summaries, not a primary source",
+   "tag": "UNVERIFIED"
+  },
+  {
+   "label": "Flood at Chungthang dam",
+   "value": "about 00:00 to 00:30 local, 4 Oct 2023",
+   "source": "news and Wikipedia via search summary",
+   "tag": "UNVERIFIED"
+  }
+ ],
+ "compare": [
+  {
+   "label": "Water drained",
+   "metric": "inflow_Mm3",
+   "km": 0,
+   "observed_low": 50,
+   "observed_high": 50,
+   "unit": "million m3",
+   "source": "Sattar et al. 2025 (abstract)",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Distance to Chungthang",
+   "metric": "km_to_place:Chungthang",
+   "km": 0,
+   "observed_low": 62,
+   "observed_high": 65,
+   "unit": "km",
+   "source": "search summaries (62 to 65 km), not a primary source",
+   "tag": "UNVERIFIED"
+  }
+ ],
+ "short": "South Lhonak",
+ "kicker": "Sikkim, India · 5,195 m",
+ "title": "South Lhonak",
+ "lede": "A glacier lake burst on 3 October 2023. At least 24 people died.",
+ "story": [
+  "A landslide of about 14.7 million m³ fell into the lake and sent a wave over its moraine. About 50 million m³ of water drained in hours.",
+  "The flood ran roughly 150 km down the Teesta. It took out the Chungthang dam and killed at least 24 people.",
+  "Nobody was warned in time. So we asked a narrower question: with only the satellite data that existed before 2022, could a forecaster have seen it coming?"
+ ],
+ "hindcast": true,
+ "stats": [
+  [
+   "Water drained",
+   50,
+   "million m³"
   ],
-  "observed": [
-    {
-      "label": "Water drained",
-      "value": "about 50 million m3",
-      "source": "Sattar et al., Science 2025 (abstract read)",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Landslide into lake",
-      "value": "14.7 million m3",
-      "source": "Sattar et al., Science 2025 (abstract read)",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Deaths recorded",
-      "value": "at least 24",
-      "source": "Mohanty et al., Scientific Reports (file read)",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Distance lake to Chungthang",
-      "value": "about 63 km (62 to 65 in sources)",
-      "source": "search summaries, not a primary source",
-      "tag": "UNVERIFIED"
-    },
-    {
-      "label": "Flood at Chungthang dam",
-      "value": "about 00:00 to 00:30 local, 4 Oct 2023",
-      "source": "news and Wikipedia via search summary",
-      "tag": "UNVERIFIED"
-    }
+  [
+   "Landslide into lake",
+   14.7,
+   "million m³"
   ],
-  "compare": [
-    {
-      "label": "Water drained",
-      "metric": "inflow_Mm3",
-      "km": 0,
-      "observed_low": 50,
-      "observed_high": 50,
-      "unit": "million m3",
-      "source": "Sattar et al. 2025 (abstract)",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Distance to Chungthang",
-      "metric": "km_to_place:Chungthang",
-      "km": 0,
-      "observed_low": 62,
-      "observed_high": 65,
-      "unit": "km",
-      "source": "search summaries (62 to 65 km), not a primary source",
-      "tag": "UNVERIFIED"
-    }
-  ],
-  "short": "South Lhonak",
-  "kicker": "Sikkim, India \u00b7 5,195 m",
-  "title": "South Lhonak",
-  "lede": "A glacier lake burst on 3 October 2023. At least 24 people died.",
-  "story": [
-    "A landslide of about 14.7 million m\u00b3 fell into the lake and sent a wave over its moraine. About 50 million m\u00b3 of water drained in hours.",
-    "The flood ran roughly 150 km down the Teesta. It took out the Chungthang dam and killed at least 24 people.",
-    "Nobody was warned in time. So we asked a narrower question: with only the satellite data that existed before 2022, could a forecaster have seen it coming?"
-  ],
-  "hindcast": true,
-  "stats": [
-    [
-      "Water drained",
-      50,
-      "million m\u00b3"
-    ],
-    [
-      "Landslide into lake",
-      14.7,
-      "million m\u00b3"
-    ],
-    [
-      "Deaths recorded",
-      24,
-      "at least"
-    ]
-  ],
-  "problem": "Nobody downstream was warned in time."
+  [
+   "Deaths recorded",
+   24,
+   "at least"
+  ]
+ ],
+ "problem": "Nobody downstream was warned in time.",
+ "facts": {
+  "Lachen": {
+   "icon": "people",
+   "tag": "Cut off",
+   "headline": "523 tourists stranded",
+   "detail": "The highway to Lachen was wrecked. Two of the stranded died.",
+   "source": "Telangana Today, 10 Oct 2023"
+  },
+  "Chungthang": {
+   "icon": "dam",
+   "tag": "Infrastructure",
+   "headline": "1,200 MW dam destroyed",
+   "detail": "Teesta III was destroyed. Flow peaked at 5,340 m³/s about 6 minutes after the surge arrived.",
+   "source": "Sattar et al., Science 2025"
+  },
+  "Mangan": {
+   "icon": "bridge",
+   "tag": "Infrastructure",
+   "headline": "8 bridges lost in this district",
+   "detail": "Eight of the 13 bridges lost by 6 Oct were in Mangan district.",
+   "source": "Sphere India, 6 Oct 2023"
+  },
+  "Dikchu": {
+   "icon": "plant",
+   "tag": "Infrastructure",
+   "headline": "Plant shut, Rs 1,076 crore lost",
+   "detail": "All units at Teesta V (510 MW) shut down. Two Dikchu houses were washed away.",
+   "source": "NHPC filing via Outlook Business; Sphere India"
+  }
+ }
 }

@@ -58,11 +58,11 @@
  ],
  "problem": "Nobody downstream was warned in time.",
  "short": "South Lhonak",
- "kicker": "Sikkim, India \u00b7 5,195 m",
+ "kicker": "Sikkim, India · 5,195 m",
  "title": "South Lhonak",
  "lede": "A glacier lake burst on 3 October 2023. At least 24 people died.",
  "story": [
-  "A landslide of about 14.7 million m\u00b3 fell into the lake and sent a wave over its moraine. About 50 million m\u00b3 of water drained in hours.",
+  "A landslide of about 14.7 million m³ fell into the lake and sent a wave over its moraine. About 50 million m³ of water drained in hours.",
   "The flood ran roughly 150 km down the Teesta. It took out the Chungthang dam and killed at least 24 people.",
   "Nobody was warned in time. So we asked a narrower question: with only the satellite data that existed before 2022, could a forecaster have seen it coming?"
  ],
@@ -71,12 +71,12 @@
   [
    "Water drained",
    50,
-   "million m\u00b3"
+   "million m³"
   ],
   [
    "Landslide into lake",
    14.7,
-   "million m\u00b3"
+   "million m³"
   ],
   [
    "Deaths recorded",
@@ -110,5 +110,35 @@
    "within_20pct_of_range": true
   }
  ],
- "path_km": 152.2
+ "path_km": 152.2,
+ "facts": {
+  "Lachen": {
+   "icon": "people",
+   "tag": "Cut off",
+   "headline": "523 tourists stranded",
+   "detail": "The highway to Lachen was wrecked. Two of the stranded died.",
+   "source": "Telangana Today, 10 Oct 2023"
+  },
+  "Chungthang": {
+   "icon": "dam",
+   "tag": "Infrastructure",
+   "headline": "1,200 MW dam destroyed",
+   "detail": "Teesta III was destroyed. Flow peaked at 5,340 m³/s about 6 minutes after the surge arrived.",
+   "source": "Sattar et al., Science 2025"
+  },
+  "Mangan": {
+   "icon": "bridge",
+   "tag": "Infrastructure",
+   "headline": "8 bridges lost in this district",
+   "detail": "Eight of the 13 bridges lost by 6 Oct were in Mangan district.",
+   "source": "Sphere India, 6 Oct 2023"
+  },
+  "Dikchu": {
+   "icon": "plant",
+   "tag": "Infrastructure",
+   "headline": "Plant shut, Rs 1,076 crore lost",
+   "detail": "All units at Teesta V (510 MW) shut down. Two Dikchu houses were washed away.",
+   "source": "NHPC filing via Outlook Business; Sphere India"
+  }
+ }
 }

@@ -1,187 +1,224 @@
 {
-  "id": "dig-tsho",
-  "name": "Dig Tsho",
-  "region": "Khumbu, Nepal",
-  "range": "Central Himalaya",
-  "tile": "N27E086",
-  "lake": {
-    "lat": 27.8733,
-    "lon": 86.5875,
-    "elevation_m": 4364,
-    "note": "moraine dam point from Westoby et al. 2015; published lake centres differ by about 2 km in longitude"
+ "id": "dig-tsho",
+ "name": "Dig Tsho",
+ "region": "Khumbu, Nepal",
+ "range": "Central Himalaya",
+ "tile": "N27E086",
+ "lake": {
+  "lat": 27.8733,
+  "lon": 86.5875,
+  "elevation_m": 4364,
+  "note": "moraine dam point from Westoby et al. 2015; published lake centres differ by about 2 km in longitude"
+ },
+ "window": {
+  "lat_min": 27.35,
+  "lat_max": 27.95,
+  "lon_min": 86.4,
+  "lon_max": 87.05
+ },
+ "crop_half_km": 8.0,
+ "event": {
+  "date": "1985-08-04",
+  "title": "4 August 1985",
+  "summary": "An ice avalanche into the lake sent a wave over the moraine dam; the flood destroyed the Namche small hydro plant and trekking bridges down the Bhote Koshi and Dudh Koshi.",
+  "sources": [
+   "Vuichard and Zimmermann (1987), as quoted",
+   "Cenderelli and Wohl (2001), as quoted",
+   "Westoby et al., Earth Surface Dynamics 3, 171 (2015)",
+   "Bajracharya and Mool, Annals of Glaciology 50 (2009)"
+  ]
+ },
+ "scenario": {
+  "V_w_Mm3": 6.0,
+  "T_h": 1.8,
+  "n": 0.07,
+  "Cv": 0.3,
+  "wscale": 1.0
+ },
+ "places": [
+  {
+   "name": "Thame",
+   "lat": 27.8331,
+   "lon": 86.6539,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
   },
-  "window": {
-    "lat_min": 27.35,
-    "lat_max": 27.95,
-    "lon_min": 86.4,
-    "lon_max": 87.05
+  {
+   "name": "Namche Bazar",
+   "lat": 27.8053,
+   "lon": 86.7106,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
   },
-  "crop_half_km": 8.0,
-  "event": {
-    "date": "1985-08-04",
-    "title": "4 August 1985",
-    "summary": "An ice avalanche into the lake sent a wave over the moraine dam; the flood destroyed the Namche small hydro plant and trekking bridges down the Bhote Koshi and Dudh Koshi.",
-    "sources": [
-      "Vuichard and Zimmermann (1987), as quoted",
-      "Cenderelli and Wohl (2001), as quoted",
-      "Westoby et al., Earth Surface Dynamics 3, 171 (2015)",
-      "Bajracharya and Mool, Annals of Glaciology 50 (2009)"
-    ]
+  {
+   "name": "Jorsale",
+   "lat": 27.7805,
+   "lon": 86.7248,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
   },
-  "scenario": {
-    "V_w_Mm3": 6.0,
-    "T_h": 1.8,
-    "n": 0.07,
-    "Cv": 0.3,
-    "wscale": 1.0
+  {
+   "name": "Monjo",
+   "lat": 27.7729,
+   "lon": 86.726,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
   },
-  "places": [
-    {
-      "name": "Thame",
-      "lat": 27.8331,
-      "lon": 86.6539,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Namche Bazar",
-      "lat": 27.8053,
-      "lon": 86.7106,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Jorsale",
-      "lat": 27.7805,
-      "lon": 86.7248,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Monjo",
-      "lat": 27.7729,
-      "lon": 86.726,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Phakding",
-      "lat": 27.7416,
-      "lon": 86.7155,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Chaurikharka",
-      "lat": 27.697,
-      "lon": 86.72,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    },
-    {
-      "name": "Jubing",
-      "lat": 27.5955,
-      "lon": 86.6867,
-      "source": "Open-Meteo geocoder (GeoNames)",
-      "approx": false
-    }
+  {
+   "name": "Phakding",
+   "lat": 27.7416,
+   "lon": 86.7155,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
+  },
+  {
+   "name": "Chaurikharka",
+   "lat": 27.697,
+   "lon": 86.72,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
+  },
+  {
+   "name": "Jubing",
+   "lat": 27.5955,
+   "lon": 86.6867,
+   "source": "Open-Meteo geocoder (GeoNames)",
+   "approx": false
+  }
+ ],
+ "observed": [
+  {
+   "label": "Water released",
+   "value": "5 to 7.3 million m3",
+   "source": "Vuichard and Zimmermann 1987 (as quoted by Westoby 2015); Westoby 2015 reconstruction",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Peak discharge",
+   "value": "1,600 m3/s (Vuichard and Zimmermann); 2,350 m3/s at about 7 km (Cenderelli and Wohl)",
+   "source": "as quoted by Bajracharya and Mool 2009",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Hydro plant destroyed",
+   "value": "Namche Small Hydel, about 11 km below the lake",
+   "source": "World Bank/ICIMOD report; Westoby 2015",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Bridges",
+   "value": "14 trekking bridges destroyed; Jubing bridge, about 40 km down, fell 30 to 90 minutes after the first surge",
+   "source": "Bajracharya and Mool 2009 and others",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Deaths",
+   "value": "up to 4 or 5",
+   "source": "Bajracharya and Mool 2009; World Bank/ICIMOD",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Surge front speed",
+   "value": "4 to 5 m/s",
+   "source": "Vuichard and Zimmermann via Bajracharya and Mool 2009",
+   "tag": "PUBLISHED"
+  }
+ ],
+ "compare": [
+  {
+   "label": "Peak discharge about 7 km below the lake",
+   "metric": "peak_Q_m3s",
+   "km": 7,
+   "observed_low": 1600,
+   "observed_high": 2350,
+   "unit": "m3/s",
+   "source": "Vuichard and Zimmermann; Cenderelli and Wohl (as quoted)",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Surge front speed over the first 11 km",
+   "metric": "front_speed_m_s",
+   "km": 11,
+   "observed_low": 4,
+   "observed_high": 5,
+   "unit": "m/s",
+   "source": "Vuichard and Zimmermann (as quoted)",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Arrival at about 40 km (Jubing bridge)",
+   "metric": "arrival_min",
+   "km": 40,
+   "observed_low": 30,
+   "observed_high": 90,
+   "unit": "min",
+   "source": "bridge failure 30 to 90 min after first surge; the reference time is ambiguous in the sources",
+   "tag": "PUBLISHED, ambiguous"
+  }
+ ],
+ "short": "Dig Tsho",
+ "kicker": "Khumbu, Nepal · 4,364 m",
+ "title": "Dig Tsho",
+ "lede": "A glacier lake burst on 4 August 1985. It destroyed a hydro plant and 14 bridges.",
+ "story": [
+  "The lake drained between 5 and 7 million m³ in a few hours. The flood destroyed the Namche small hydro plant about 11 km below, fourteen trekking bridges and around thirty houses.",
+  "Nobody was warned in time here either. No satellite was watching in 1985, so this site is a test of the flood model alone: given the volume, how well does it reproduce what was recorded?",
+  "The published numbers are rough, and so is our model. We show both side by side."
+ ],
+ "hindcast": false,
+ "stats": [
+  [
+   "Water released",
+   "5 to 7",
+   "million m³"
   ],
-  "observed": [
-    {
-      "label": "Water released",
-      "value": "5 to 7.3 million m3",
-      "source": "Vuichard and Zimmermann 1987 (as quoted by Westoby 2015); Westoby 2015 reconstruction",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Peak discharge",
-      "value": "1,600 m3/s (Vuichard and Zimmermann); 2,350 m3/s at about 7 km (Cenderelli and Wohl)",
-      "source": "as quoted by Bajracharya and Mool 2009",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Hydro plant destroyed",
-      "value": "Namche Small Hydel, about 11 km below the lake",
-      "source": "World Bank/ICIMOD report; Westoby 2015",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Bridges",
-      "value": "14 trekking bridges destroyed; Jubing bridge, about 40 km down, fell 30 to 90 minutes after the first surge",
-      "source": "Bajracharya and Mool 2009 and others",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Deaths",
-      "value": "up to 4 or 5",
-      "source": "Bajracharya and Mool 2009; World Bank/ICIMOD",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Surge front speed",
-      "value": "4 to 5 m/s",
-      "source": "Vuichard and Zimmermann via Bajracharya and Mool 2009",
-      "tag": "PUBLISHED"
-    }
+  [
+   "Hydro plant lost",
+   "11",
+   "km below the lake"
   ],
-  "compare": [
-    {
-      "label": "Peak discharge about 7 km below the lake",
-      "metric": "peak_Q_m3s",
-      "km": 7,
-      "observed_low": 1600,
-      "observed_high": 2350,
-      "unit": "m3/s",
-      "source": "Vuichard and Zimmermann; Cenderelli and Wohl (as quoted)",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Surge front speed over the first 11 km",
-      "metric": "front_speed_m_s",
-      "km": 11,
-      "observed_low": 4,
-      "observed_high": 5,
-      "unit": "m/s",
-      "source": "Vuichard and Zimmermann (as quoted)",
-      "tag": "PUBLISHED"
-    },
-    {
-      "label": "Arrival at about 40 km (Jubing bridge)",
-      "metric": "arrival_min",
-      "km": 40,
-      "observed_low": 30,
-      "observed_high": 90,
-      "unit": "min",
-      "source": "bridge failure 30 to 90 min after first surge; the reference time is ambiguous in the sources",
-      "tag": "PUBLISHED, ambiguous"
-    }
-  ],
-  "short": "Dig Tsho",
-  "kicker": "Khumbu, Nepal \u00b7 4,364 m",
-  "title": "Dig Tsho",
-  "lede": "A glacier lake burst on 4 August 1985. It destroyed a hydro plant and 14 bridges.",
-  "story": [
-    "The lake drained between 5 and 7 million m\u00b3 in a few hours. The flood destroyed the Namche small hydro plant about 11 km below, fourteen trekking bridges and around thirty houses.",
-    "Nobody was warned in time here either. No satellite was watching in 1985, so this site is a test of the flood model alone: given the volume, how well does it reproduce what was recorded?",
-    "The published numbers are rough, and so is our model. We show both side by side."
-  ],
-  "hindcast": false,
-  "stats": [
-    [
-      "Water released",
-      "5 to 7",
-      "million m\u00b3"
-    ],
-    [
-      "Hydro plant lost",
-      "11",
-      "km below the lake"
-    ],
-    [
-      "Bridges destroyed",
-      14,
-      "along the valley"
-    ]
-  ],
-  "problem": ""
+  [
+   "Bridges destroyed",
+   14,
+   "along the valley"
+  ]
+ ],
+ "problem": "",
+ "facts": {
+  "Thame": {
+   "icon": "plant",
+   "tag": "Infrastructure",
+   "headline": "Hydro plant destroyed",
+   "detail": "A nearly finished hydropower station at Thamo, 11 km down, was wiped out.",
+   "source": "Bajracharya & Mool 2009"
+  },
+  "Namche Bazar": {
+   "icon": "plant",
+   "tag": "Infrastructure",
+   "headline": "$1.5 million plant gone",
+   "detail": "Had it hit on market day, loss of life could have been greater.",
+   "source": "World Bank / ICIMOD; Nepali Times"
+  },
+  "Jorsale": {
+   "icon": "bridge",
+   "tag": "Infrastructure",
+   "headline": "Bridge fell 30 to 90 min late",
+   "detail": "It stood until after the first surge passed. Nothing warned the people on it.",
+   "source": "Bajracharya & Mool 2009"
+  },
+  "Phakding": {
+   "icon": "house",
+   "tag": "Homes",
+   "headline": "A family lost everything",
+   "detail": "Their house and farm washed away. The four of them survived on a ledge.",
+   "source": "Nepali Times"
+  },
+  "Jubing": {
+   "icon": "bridge",
+   "tag": "Reach",
+   "headline": "14 bridges lost in one valley",
+   "detail": "Jubing, 40 km down, lost its bridge 90 minutes after the first wave.",
+   "source": "World Bank / ICIMOD; Bajracharya & Mool"
+  }
+ }
 }
