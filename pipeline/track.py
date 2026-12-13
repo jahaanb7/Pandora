@@ -2,11 +2,12 @@
 import numpy as np
 def _win(n): w = np.hanning(n); return np.outer(w, w)
 def track(a, b, patch=64, stride=32, min_std=60.0):
+    assert a.shape == b.shape, 'images must be co-registered to the same grid'
     a = a.astype(np.float32); b = b.astype(np.float32); W = _win(patch); out = []
-    for y in range(0, a.shape[0] - patch, stride):
-        for x in range(0, a.shape[1] - patch, stride):
+    for y in range(0, a.shape[0] - patch + 1, stride):
+        for x in range(0, a.shape[1] - patch + 1, stride):
             pa, pb = a[y:y+patch, x:x+patch], b[y:y+patch, x:x+patch]
-            if pa.std() < min_std or pb.std() < min_std or (pa == 0).mean() > 0.01: continue
+            if pa.std() < min_std or pb.std() < min_std or (pa == 0).mean() > 0.01 or (pb == 0).mean() > 0.01: continue
             pa = (pa - pa.mean()) * W; pb = (pb - pb.mean()) * W
             c = np.fft.fftshift(np.fft.ifft2(np.fft.fft2(pb) * np.conj(np.fft.fft2(pa))).real)
             c /= (np.sqrt((pa**2).sum() * (pb**2).sum()) + 1e-9); iy, ix = np.unravel_index(np.argmax(c), c.shape)

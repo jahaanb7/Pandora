@@ -28,3 +28,8 @@ The DEM lake is about 0.91 km2 (the tile predates the lake's growth; published p
 tools/bake_terrain.py (DEM -> video/terrain-data.js), video/lib.js + video/frames.js (scenes), video/mNN.js (wrappers).
 Render one frame: cd ~/.claude/skills/sketch-to-3d && node scripts/render.mjs --code <abs path>/video/m01.js --out <dir> --only stills --size 1920x1080 --az 25 --el 32 --fit 1.1 --no-circles
 Video: same command without --only stills (add --hold 1).
+
+## v2 (2026-12-13): 16-beat film, colour stills only
+Live deck: https://claude.ai/artifact/GoBJeBDiCjzXjDGFuBnYMh (private). Page order = storyboard/s01..s16.jpg.
+Beat -> source still: 1 a01, 2 f01, 3 f11, 4 f03, 5 f04, 6 n06 (monsoon cloud, new scene m13.js), 7 f05, 8 f06, 9 f07, 10 f08, 11 f09, 12 b12 (f09 close on flag), 13 f10, 14 b14 (f11 top-down), 15 b15 (f01 low), 16 n16 (calm lake + gauge, m14.js).
+Result slots (must be replaced by real output): 9, 10, 12, 13, 14, 16. The sketch draw-on is about 6.9 s, longer than the 5-6 s beats: speed up about 1.3x.

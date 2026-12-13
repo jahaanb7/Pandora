@@ -87,5 +87,30 @@ const F = {
     for (let i = 0; i < 6; i++) { const h = 1.2 - i * 0.18; g.add(L.box(THREE, 0.55, h, 0.7, i === 0 ? '#d9261c' : '#8d8679', [-1.95 + i * 0.78, h / 2, 0])); }
     return g;
   },
+
+  // 13 (storyboard beat 6) monsoon: optical beam stops at the cloud deck, radar beam goes through. Cloud and beam geometry ILLUSTRATIVE; the Jun-Sep gap is from our own STAC counts (PLAN 3A).
+  n06: (THREE) => {
+    const g = withBase(THREE), rnd = L.rng(21), [lr, lq] = L.lakeCentre, c = L.pt(lr, lq, 0);
+    for (let i = 0; i < 46; i++) {
+      const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 2.4, s = 0.28 + rnd() * 0.34;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(s, 14, 10), L.mat(THREE, '#f4f6f8', { roughness: 1 }));
+      m.scale.set(1.5, 0.5, 1.2); m.position.set(c[0] + Math.cos(a) * d * 1.2, 2.55 + rnd() * 0.25, c[2] + Math.sin(a) * d); g.add(m);
+    }
+    const so = L.satellite(THREE, 0.9, '#d9d2c0'); so.position.set(-2.2, 5.0, 1.4); g.add(so);
+    g.add(L.beam(THREE, [-2.2, 4.9, 1.4], [c[0] - 0.9, 2.78, c[2] + 0.3], '#c07a1a', 0.014));
+    const x = L.box(THREE, 0.5, 0.03, 0.05, '#c07a1a', [c[0] - 0.9, 2.82, c[2] + 0.3]); x.rotation.y = 0.78; const x2 = x.clone(); x2.rotation.y = -0.78; g.add(x, x2);
+    const sr = L.satellite(THREE, 0.9); sr.position.set(2.4, 5.0, -1.2); g.add(sr);
+    g.add(L.beam(THREE, [2.4, 4.9, -1.2], [c[0] + 0.1, c[1] + 0.05, c[2]], '#3b6fb0', 0.02));
+    return g;
+  },
+  // 16 close: the same lake as the opening, calm, with a gauge post beside it (needle height is a PLACEHOLDER until the real scorecard exists)
+  n16: (THREE) => {
+    const g = withBase(THREE, CW()); g.add(slabMesh(THREE, 0));
+    const [lr, lq] = L.lakeCentre, c = L.pt(lr, lq, 0), gx = c[0] + 0.95, gz = c[2] + 0.5, gy = c[1] + 0.02;
+    g.add(L.box(THREE, 0.1, 1.1, 0.1, '#e9eef2', [gx, gy + 0.55, gz]));
+    for (let i = 0; i <= 10; i++) g.add(L.box(THREE, i % 5 === 0 ? 0.3 : 0.18, 0.012, 0.03, '#222', [gx + 0.12, gy + 0.05 + i * 0.1, gz]));
+    const needle = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 16), L.mat(THREE, '#d9261c')); needle.rotation.z = -Math.PI / 2; needle.position.set(gx + 0.3, gy + 0.45, gz); g.add(needle);
+    return g;
+  },
 };
 export const build = (THREE, id) => F[id](THREE);

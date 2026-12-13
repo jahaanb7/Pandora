@@ -1,0 +1,28 @@
+{
+ "overview": {
+  "rows": 900,
+  "cols": 900,
+  "dx_m": 109.31198882385928,
+  "dy_m": 123.68888888888888,
+  "lat0": 28.0,
+  "lon0": 88.0
+ },
+ "crop": {
+  "rows": 520,
+  "cols": 580,
+  "dx_m": 27.32799720596482,
+  "dy_m": 30.92222222222222,
+  "tile_row0": 54,
+  "tile_col0": 418,
+  "ov_row0": 13.5,
+  "ov_col0": 104.5
+ },
+ "lake": {
+  "z": 5194.5,
+  "lat": 27.9127,
+  "lon": 88.1968,
+  "cells": 1263,
+  "area_km2": 1.07
+ },
+ "source": "Copernicus GLO-30 DEM, tile N27 E088 (AWS open data)"
+}

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pandora viewer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#0b1118;overflow:hidden;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;color:#e8eef4}
+  canvas{display:block}
+  #hud{position:fixed;left:16px;top:14px;font-size:13px;line-height:1.45;pointer-events:none;text-shadow:0 1px 3px #000a}
+  #hud b{font-size:15px;letter-spacing:.02em}
+  #fps{position:fixed;right:14px;top:12px;font:12px ui-monospace,Menlo,monospace;opacity:.7}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="hud"><b>South Lhonak, Sikkim</b><br>Real Copernicus GLO-30 terrain: 30 m crop inside a 120 m overview of tile N27 E088<br><span id="status">loading terrain…</span></div>
+<div id="fps"></div>
+<script type="module" src="main.js"></script>
+</body></html>

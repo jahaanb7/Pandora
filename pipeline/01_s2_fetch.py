@@ -1,5 +1,6 @@
 """Fetch a cropped Sentinel-2 red-band (B04, 10 m) window around the moraine for selected clear dates.
-Usage: python 01_s2_fetch.py <max_cloud> <start> <end> [max_scenes]   -> data/raw/s2_<date>_<tile>.npz (uint16, gitignored)"""
+Run order: 00_passes.py first (writes data/cache/s2_items.json), then this script. Run from the pipeline/ folder.
+Usage: python 01_s2_fetch.py <max_cloud> <start> <end> [max_scenes]   -> data/raw/s2_<date>_<tile>.npz (uint16, gitignored). If more scenes qualify than max_scenes, they are thinned evenly in time."""
 import sys, os, json, numpy as np, rasterio, certifi
 from rasterio.windows import from_bounds
 from rasterio.warp import transform_bounds
@@ -12,7 +13,8 @@ seen, out = set(), []
 for x in items:                          # one scene per date, prefer lowest cloud
     if x["date"] in seen: continue
     seen.add(x["date"]); out.append(x)
-out = out[:cap]; print(f"{len(out)} scenes to fetch")
+if len(out) > cap: out = [out[i] for i in np.linspace(0, len(out) - 1, cap).astype(int)]
+print(f"{len(out)} scenes to fetch")
 for x in out:
     fn = f"{RAW}/s2_{x['date']}_{x['tile']}.npz"
     if os.path.exists(fn): continue

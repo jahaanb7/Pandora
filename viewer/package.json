@@ -1,0 +1,3 @@
+{ "name": "pandora-viewer", "private": true, "version": "0.1.0", "type": "module",
+  "scripts": { "start": "python3 -m http.server 8080" },
+  "dependencies": { "three": "0.186.1" } }
