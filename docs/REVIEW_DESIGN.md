@@ -1,0 +1,56 @@
+# Pandora design review (creative director pass)
+
+Method: ECC gan-evaluator stance (strict, no cope), frontend-design-direction (purpose, audience, one memorable detail, states), motion-patterns (enter and exit defined, stagger 50-100 ms, one easing token). Evidence: `docs/DESIGN.md`, `docs/WORKBENCH.md`, `viewer/index.html`, `viewer/ui/style.css`, `viewer/main.js` (lines 93-201 for camera and loop), and one screenshot at 1600x900 (headless software GL, above the fold only). The working tree was being edited by another job (modified viewer files, new `ui/strip.js`), so details below may shift. The screenshot did show a consistent v2 page, not a half-built one.
+
+## Verdict in one paragraph
+
+The page is the v2 layout. The two later specs, the "problem first" addendum and the v3 workbench, are not on screen. The first five seconds ask "Would the satellites have warned us?" and then answer "No." before the visitor knows what happened. Nothing moves on load. The flood, which is the only thing that gives a judge a reason to care, is parked at t=0 behind a Play button below the fold. This is a competent static report, not a demo. The type is good. The motion is absent.
+
+## What the three judges see
+
+1. Judge with 90 seconds: sees a big serif question, a huge orange "No.", a terrain with a blue lake and a satellite. They do not learn that a lake burst, that people died, or what the model does, until they scroll. The eye goes to "No." (largest, only colour), then to the satellite. Nothing links the two. "No." is a conclusion with no premise.
+2. Engineer who wants to poke: there is nothing to poke on the first screen. The only controls are three camera buttons. The parameters live in the spec (workbench v3), not the page. Numbers are static text ("0%", "0 of 1"), with no provenance tags and no way to see why the filter stayed at its prior.
+3. Motion designer: the only motion is exponential camera easing between presets (main.js 187-194), a 240 ms button background fade, and a scrubber. No intro, no load state beyond the text "Loading terrain...", no stage transitions, no number counting, no data moving along the pipeline, no hover state on the 3D scene, no marker reveal when the front arrives.
+
+## Specific sloppiness seen
+
+- Headline breaks into 4 lines at 1600 px ("Would the / satellites / have / warned us?"): the forced `<br>` plus 440 px column leaves an orphan "have". The brief says three lines. Fix by removing the `<br>`s and setting `text-wrap: balance`.
+- `No.` is 176 px but its caption "No warning issued" is 12 px mono floating at baseline far to the right: a 15:1 size jump with a gap, so the caption reads as a stray label. Also the verdict has weight 380 serif in sienna; the brief says sienna is for the event and the flood only, and here it is also the loudest element, so the accent is spent on a conclusion and not on the disaster.
+- Evidence paragraphs are 15/24 in a 38ch column, but the column is narrower than the space allotted (text stops near x=260 of 440). Dead space to the right of the text and below the stations table; the left column feels half-filled while the scene is full-bleed.
+- Mono numerals ("0 of 1", "0%") inline in a condensed sans body: the font switch mid-sentence is visible and slightly jittery. Keep mono for the table and strip only, or set numerals in Plex Mono at 0.92em.
+- Scene: the terrain shows stair-step banding on slopes (30 m crop grid with flat shading), and snow/rock texture reads as low-res noise. The satellite swath is cyan and glassy on a muted scene: the one saturated colour in the 3D window belongs to the satellite, not the flood. Eye goes to the cone, not the lake. Wrong priority.
+- The lake is a flat blue polygon with a hard edge. No shoreline, no light, no ripple.
+- `scene-note` (credits, "illustrative position") sits over the scene as a dark bar with 10 px text. Unreadable and visually noisy; move into the figcaption.
+- Strip canvas (`#forecast`) is a chart to squint at, which WORKBENCH.md already says to remove. Rows are 32 px high with ticks; labels at 12 px uppercase condensed.
+- Camera segmented control uses the ground colour on a dark scene: it looks like a white pill pasted over the render.
+
+## Ranked punch list (max 12). Top 3 are must-do.
+
+| # | Priority | Element | Change | Why | Effort |
+|---|----------|---------|--------|-----|--------|
+| 1 | MUST | `#scene` on load, `main.js` (`setPreset`, animation loop 179-201), `#status` | Implement the autoplay opening from DESIGN.md addendum: camera starts on the lake, caption "3 October 2023. A glacier lake at 5,200 m in Sikkim bursts.", flood front runs at 16x with the existing follow camera, then pulls back to Valley. Stop on any input; add a Replay button. | The problem is stated by motion in 5 seconds. This is the largest gap between spec and page. | 4 |
+| 2 | MUST | `#station-labels` / `places.json` markers | When the front reaches Lachen and Chungthang, animate the marker: a 200 ms ring expands from the point, label slides in (translate 8 px, 240 ms, `cubic-bezier(.2,.8,.2,1)`) with name, modelled arrival minute (counting up while the front travels), peak depth. Chungthang gets "position approximate". | This is the emotional beat. Gives the front a visible consequence and ties the sienna accent to the event. | 3 |
+| 3 | MUST | `h1`, `#verdict`, left column order in `index.html` | Reorder per addendum: eyebrow with the date, problem headline "A lake at 5,200 m burst and sent a flood down the valley.", two fact lines, then the italic question, then "No." Hold "No." back until the autoplay ends, then reveal it (see signature idea C). Remove `<br>`s, add `text-wrap:balance`. | The verdict only means something after the premise. Today the answer arrives before the question is earned. | 2 |
+| 4 | High | Flood water in `models/floodfront.js` | Replace the flat fill with an animated front: sienna-brown colour driven by depth, a bright foam band at the leading edge (width ~150 m), scrolling normal or noise along flow. Fade with discharge. Do not claim inundation (1-D model); draw it as a channel ribbon only. | The flood is the hero and currently the least visible thing in the scene. | 4 |
+| 5 | High | Satellite swath cone in `main.js` | Lower the cone opacity and turn it from cyan to the cold blue `#2b6f96`; add a scan pulse: a thin bright line sweeping across the footprint every 3 s, plus a tick burst when a pass is recorded. Keep it secondary to the flood. | The satellite is the method; it should read as a quiet instrument, not the loudest object. Also makes the "watched" idea visible. | 2 |
+| 6 | High | Numbers in `#forecast-summary`, `#stations`, `#clock`, `#front`, `#discharge` | Count-up with `tabular-nums` over 600-900 ms when they enter the view or change; stations table rows stagger in at 60 ms intervals as the front passes (keep data values un-eased during playback; DESIGN.md says none for data). | Cheap, reads as alive, and keeps columns from jittering. | 2 |
+| 7 | High | Pipeline pulse (new, over `#scene` bottom or below the stations) | A thin five-node rail (Acquire, Track, Forecast, Flood, Impact) with a small dot travelling along it during the autoplay, lighting each node as its output appears. Wire it to the existing stage list from WORKBENCH.md; node click scrolls to the stage. | Shows the system, which is what engineers came for, and gives the page a spine. | 5 |
+| 8 | Medium | Load state: `#status` "Loading terrain..." | Replace with a skeleton: the scene panel shows a contour-line drawing that traces itself (SVG stroke-dashoffset, 900 ms), then crossfades to the render once `window.__ready`. Fade the left column in with 60 ms stagger (eyebrow, h1, facts). | First impression is a text label on a dark box; a loader that draws topography is on-theme and hides the GL warm-up. | 3 |
+| 9 | Medium | Strip `#forecast` and `strip.js` | Replace the squint chart with the Forecast month grid from WORKBENCH.md (44 cells, probability in each, sienna outline on Oct 2023). Animate cells in left to right at 10 ms per cell; on hover raise the cell and show the source tag. | The data is all zeros, so a curve is a flat line; a grid shows "every month, zero" as a wall, which is the honest and striking picture. | 5 |
+| 10 | Medium | Hover and focus states | Add hover on stations rows (row highlights and the matching marker pulses in 3D), on camera buttons (underline sweep), on month cells (tooltip with provenance tag). Keep 2 px focus ring. | Nothing responds to the pointer today except one background fade. | 2 |
+| 11 | Medium | Terrain shading and lake in `main.js` | Smooth normals (compute from the 30 m grid with bilinear sampling), add a gentle height-based fog toward the horizon, soften the lake edge with a 2-pixel foam/shore line, and tint snow cooler. Raise the minimum scene height so the lake is lit. | Removes the stair-step look that reads as a cheap render. | 4 |
+| 12 | Low | Left column spacing and `scene-note` | Fill the 440 px column to the 38ch measure, shrink the dead area under the table, move the data credits to the figcaption (12 px, no dark bar), and give the camera control a dark translucent background. | Removes the half-filled and pasted-on look. | 1.5 |
+
+Total if all done: about 38 hours. Must-do three: about 9 hours. With the 12 hours of the hackathon, do 1, 2, 3, 4, 6 and the signature moment; skip 7, 9, 11 unless time remains.
+
+## Signature-moment ideas for the first 10 seconds (each different in kind)
+
+A. Cinematic one-take (camera and time). 0-2 s: black, then the terrain lights from the lake outward (a radial reveal with the ground colour fading in from the lake edge). Caption types in: "3 October 2023." Lake sits still, one slow ripple. 2-3 s: a crack of light at the moraine, the lake edge pulses once. 3-9 s: the front bursts out, camera chases it (Follow flood at 16x), the shaded sienna ribbon thickens as discharge grows, the clock runs in mono in the corner. 9-10 s: pull back to Valley; the Chungthang marker lands with its modelled arrival minute (read from the data, not hard-coded). Judges remember the chase.
+
+B. The empty sky (data and contrast). The first frame shows the satellite orbiting above the lake taking pictures, each pass dropping a small cyan tick onto the timeline below as the clock runs from 2020 to 2023 at 12 days per tick. The ticks stack up, the probability readout stays at 0.0% in big mono, and the whole thing runs for 6 seconds, then the lake bursts and the ticks stop. The point is made without a word: 100 passes, nothing seen. Judges remember the gap between "watching" and "knowing".
+
+C. The verdict that is earned (typographic reveal). Open on the problem headline and the flood. When the flood reaches Chungthang, the headline cross-fades into the italic question "Could satellites have warned us?", then a 200 ms beat of silence, then "No." drops in at 176 px from 140% scale with an ease-out and a one-frame screen flash in sienna; the caption "No warning issued" types after it. The restraint is the effect, and it uses the type you already have.
+
+## What not to add
+
+No dashboard cards, glassmorphism, particle confetti, gradient hero, or emoji. DESIGN.md already forbids them and they would make this look like every other hackathon page.
