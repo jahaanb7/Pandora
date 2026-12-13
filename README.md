@@ -109,4 +109,8 @@ The blind test on South Lhonak came out negative. Using only data up to the end 
 
 ## Licence
 
-Code is MIT (see `LICENSE`). Data and photos keep their own licences, listed above. Built with help from AI coding tools (Claude Code and Codex).
+Code is MIT (see `LICENSE`). Data and photos keep their own licences, listed above.
+
+## AI usage
+
+AI tools helped with both the research and the software. I used Codex, Claude and Gemini to research the floods, find and check data sources, and write and review code. I chose the project, the design and the facts shown, and checked the results against the sources listed in `docs/FACTS.md`.
