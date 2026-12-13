@@ -2,15 +2,17 @@
 
 A browser tool that replays real Himalayan outburst floods on satellite terrain and helps engineers plan warnings for the villages downstream.
 
-![The flood reaching Lachen, South Lhonak 2023](docs/images/watch.jpg)
+![The flood replay reaching villages on South Lhonak 2023](docs/images/demo.gif)
+
+For the full story (the floods, the pipeline and why it matters) see [docs/OVERVIEW.md](docs/OVERVIEW.md).
 
 ## Features
 
-- Three real floods: Bhote Koshi 2026 (Nepal), Dig Tsho 1985 (Nepal) and South Lhonak 2023 (Sikkim, India), each on 30 m Copernicus terrain.
-- Watch the flood: the replay runs fast between villages and slows down at each one. A one-line fact from the record appears as each village is hit. Pause and resume at any point.
+- Three real floods: Bhote Koshi 2026 (Nepal–China border), Dig Tsho 1985 (Nepal) and South Lhonak 2023 (Sikkim, India), each on 30 m Copernicus terrain.
+- Watch the flood: the replay runs fast between villages and slows down at each one. Houses collapse under a dust cloud and a one-line fact from the record appears. Pause and resume at any point.
 - Pipeline walkthrough: six slides, from satellite data to sensor placement, with 3D pins on the lake, moraine and satellite.
-- Simulate: change the released volume, debris load, breach time, channel width and roughness, and the flood runs again in the browser. 30 runs with varied inputs are compared from above, and the run closest to the record is highlighted.
-- River sensors: place water-level stations on the river or let the tool suggest spots. The tool counts each village's warning time from the first alarm.
+- Simulate: change the released volume, debris load, breach time, channel width and roughness, and the flood runs again in the browser. 30 runs with varied inputs are compared from above, and the run closest to the record is highlighted. The runs use background Web Workers, so the page stays smooth.
+- River sensors: place water-level stations on the river or let the tool suggest spots. The alarm sounds only when two sensors upstream of a village agree, and the suggestion adds a backup station so losing any one still leaves two.
 - Evacuation plan: set the alert delay and the time people need to move. Every village shows minutes to spare or minutes short. Export the table as CSV.
 - Import terrain: drop in a GeoTIFF elevation file, click a lake, and simulate a flood in a new valley.
 
@@ -32,7 +34,7 @@ A browser tool that replays real Himalayan outburst floods on satellite terrain 
 
 ## Built with
 
-- Viewer: JavaScript (ES modules, no build step), HTML and CSS, [three.js](https://threejs.org) 0.186 and [geotiff.js](https://geotiffjs.github.io) 3.0.
+- Viewer: JavaScript (ES modules, no build step), HTML and CSS, [three.js](https://threejs.org) 0.186 and [geotiff.js](https://geotiffjs.github.io) 3.0 and [Motion](https://motion.dev) 15 for interface animation.
 - Pipeline and model: Python 3 with NumPy, SciPy, rasterio, tifffile and asf_search.
 - Fonts: Big Shoulders, IBM Plex Sans and JetBrains Mono, all under the SIL Open Font License.
 
@@ -48,7 +50,7 @@ python3 -m http.server 8080
 
 Open http://localhost:8080. Use `?site=bhote-koshi`, `?site=dig-tsho` or `?site=south-lhonak` to pick a flood.
 
-The viewer data is already in `viewer/data/` and three.js and geotiff.js are copied into `viewer/vendor/`, so the steps above are all you need. `viewer/` is a static site: deploy it to any static host with `viewer` as the root folder and no build command. Run `npm install && npm run vendor` to update the vendored libraries.
+The viewer data is already in `viewer/data/` and three.js, geotiff.js and Motion are copied into `viewer/vendor/`, so the steps above are all you need. `viewer/` is a static site: deploy it to any static host with `viewer` as the root folder and no build command. Run `npm install && npm run vendor` to update the vendored libraries.
 
 ### Tests
 
@@ -58,6 +60,7 @@ python3 -m unittest sim.tests.test_core sim.tests.test_cascade
 
 # viewer logic
 cd viewer
+node test/check_cascade.mjs
 node test/sensors.test.mjs
 node test/check_village_collapse.mjs
 node test/importsite.test.mjs
@@ -80,7 +83,7 @@ This needs the Copernicus GLO-30 elevation tiles named in `sites/<id>/site.json`
 | `sim/` | Slope model, particle filter, baselines, scoring, flood routing, tests |
 | `pipeline/` | Data scripts and the per-site build |
 | `sites/` | One config per flood: location, villages, facts and sources |
-| `docs/` | Fact sheet with sources (`FACTS.md`), design notes, screenshots |
+| `docs/` | Project overview (`OVERVIEW.md`), fact sheet with sources (`FACTS.md`), design notes, screenshots |
 | `data/raw/` | Downloaded satellite data and terrain. Not committed. |
 
 ## Status and limitations

@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "vendor": "rm -rf vendor && mkdir -p vendor/three/build vendor/three/addons/controls vendor/three/addons/utils vendor/geotiff && cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js vendor/three/build/ && cp node_modules/three/examples/jsm/controls/OrbitControls.js vendor/three/addons/controls/ && cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js vendor/three/addons/utils/ && cp node_modules/three/LICENSE vendor/three/ && cp node_modules/geotiff/dist-browser/geotiff.js node_modules/geotiff/LICENSE vendor/geotiff/"
+    "vendor": "rm -rf vendor && mkdir -p vendor/motion vendor/three/build vendor/three/addons/controls vendor/three/addons/utils vendor/geotiff && cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js vendor/three/build/ && cp node_modules/three/examples/jsm/controls/OrbitControls.js vendor/three/addons/controls/ && cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js vendor/three/addons/utils/ && cp node_modules/three/LICENSE vendor/three/ && cp node_modules/geotiff/dist-browser/geotiff.js node_modules/geotiff/LICENSE vendor/geotiff/ && cp node_modules/motion/dist/motion.js node_modules/motion/LICENSE.md vendor/motion/"
   },
   "dependencies": {
     "geotiff": "3.0.5",
-    "three": "0.186.1"
+    "three": "0.186.1",
+    "motion": "15.0.2"
   }
 }
