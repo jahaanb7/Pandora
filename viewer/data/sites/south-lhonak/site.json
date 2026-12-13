@@ -1,0 +1,86 @@
+{
+ "id": "south-lhonak",
+ "name": "South Lhonak Lake",
+ "region": "Sikkim, India",
+ "range": "Eastern Himalaya",
+ "lake": {
+  "lat": 27.9127,
+  "lon": 88.1968,
+  "elevation_m": 5195
+ },
+ "event": {
+  "date": "2023-10-03",
+  "title": "3 October 2023",
+  "summary": "A moraine collapse sent a wave across the lake; the flood ran down the Teesta valley.",
+  "sources": [
+   "Sattar et al., Science 387, eads2659 (2025)",
+   "Mohanty et al., Scientific Reports"
+  ]
+ },
+ "scenario": {
+  "V_w_Mm3": 50,
+  "T_h": 1.5,
+  "n": 0.07,
+  "Cv": 0.4,
+  "wscale": 1.0
+ },
+ "observed": [
+  {
+   "label": "Water drained",
+   "value": "about 50 million m3",
+   "source": "Sattar et al., Science 2025 (abstract read)",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Landslide into lake",
+   "value": "14.7 million m3",
+   "source": "Sattar et al., Science 2025 (abstract read)",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Deaths recorded",
+   "value": "at least 24",
+   "source": "Mohanty et al., Scientific Reports (file read)",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Distance lake to Chungthang",
+   "value": "about 63 km (62 to 65 in sources)",
+   "source": "search summaries, not a primary source",
+   "tag": "UNVERIFIED"
+  },
+  {
+   "label": "Flood at Chungthang dam",
+   "value": "about 00:00 to 00:30 local, 4 Oct 2023",
+   "source": "news and Wikipedia via search summary",
+   "tag": "UNVERIFIED"
+  }
+ ],
+ "compare": [
+  {
+   "label": "Water drained",
+   "metric": "inflow_Mm3",
+   "km": 0,
+   "observed_low": 50,
+   "observed_high": 50,
+   "unit": "million m3",
+   "source": "Sattar et al. 2025 (abstract)",
+   "tag": "PUBLISHED",
+   "modelled": 50.0,
+   "within_20pct_of_range": true
+  },
+  {
+   "label": "Distance to Chungthang",
+   "metric": "km_to_place:Chungthang",
+   "km": 0,
+   "observed_low": 62,
+   "observed_high": 65,
+   "unit": "km",
+   "source": "search summaries (62 to 65 km), not a primary source",
+   "tag": "UNVERIFIED",
+   "modelled": 68.2,
+   "within_20pct_of_range": true
+  }
+ ],
+ "path_km": 152.2
+}

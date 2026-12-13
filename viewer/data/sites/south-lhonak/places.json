@@ -1,0 +1,70 @@
+{
+ "places": [
+  {
+   "name": "Lachen",
+   "approx": false,
+   "km": 52.6,
+   "ground_m": 2544,
+   "off_path_km": 0.46,
+   "cell": 263,
+   "arrival_min": 60.0,
+   "peak_depth_m": 20.1,
+   "x_km": 54.420457033744626,
+   "z_km": 29.673424676865494,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Singhik",
+   "approx": false,
+   "km": 91.4,
+   "ground_m": 858,
+   "off_path_km": 0.91,
+   "cell": 457,
+   "arrival_min": 94.0,
+   "peak_depth_m": 15.3,
+   "x_km": 54.53278098430322,
+   "z_km": 52.38224444444453,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Mangan",
+   "approx": false,
+   "km": 95.8,
+   "ground_m": 731,
+   "off_path_km": 0.45,
+   "cell": 479,
+   "arrival_min": 98.0,
+   "peak_depth_m": 20.4,
+   "x_km": 51.75315090948771,
+   "z_km": 54.78852686756057,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Dikchu",
+   "approx": false,
+   "km": 110.2,
+   "ground_m": 556,
+   "off_path_km": 1.57,
+   "cell": 551,
+   "arrival_min": 118.0,
+   "peak_depth_m": 19.7,
+   "x_km": 50.53820578536745,
+   "z_km": 67.2392315153953,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Chungthang",
+   "approx": true,
+   "km": 68.2,
+   "ground_m": 1785,
+   "off_path_km": null,
+   "cell": 341,
+   "arrival_min": 72.0,
+   "peak_depth_m": 16.1,
+   "x_km": 60.87963053133042,
+   "z_km": 41.65273009499379,
+   "source": "approximate: first path point below 1,790 m (elevation from memory, unverified)"
+  }
+ ],
+ "note": "Modelled channel depth at the river path, not a map of flooded ground."
+}

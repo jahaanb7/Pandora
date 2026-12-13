@@ -1,0 +1,96 @@
+{
+ "places": [
+  {
+   "name": "Thame",
+   "approx": false,
+   "km": 10.4,
+   "ground_m": 3663,
+   "off_path_km": 0.15,
+   "cell": 52,
+   "arrival_min": 34.0,
+   "peak_depth_m": 4.4,
+   "x_km": 64.40647213569194,
+   "z_km": 18.4362414918646,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Namche Bazar",
+   "approx": false,
+   "km": 17.2,
+   "ground_m": 3018,
+   "off_path_km": 0.93,
+   "cell": 86,
+   "arrival_min": 48.0,
+   "peak_depth_m": 4.4,
+   "x_km": 69.20525623748405,
+   "z_km": 22.256875507266976,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Jorsale",
+   "approx": false,
+   "km": 20.4,
+   "ground_m": 2821,
+   "off_path_km": 0.25,
+   "cell": 102,
+   "arrival_min": 54.1,
+   "peak_depth_m": 4.8,
+   "x_km": 71.07031629052031,
+   "z_km": 24.44498059733971,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Monjo",
+   "approx": false,
+   "km": 21.6,
+   "ground_m": 2764,
+   "off_path_km": 0.43,
+   "cell": 108,
+   "arrival_min": 58.0,
+   "peak_depth_m": 4.7,
+   "x_km": 71.04254931961817,
+   "z_km": 25.448499927474376,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Phakding",
+   "approx": false,
+   "km": 25.8,
+   "ground_m": 2611,
+   "off_path_km": 0.34,
+   "cell": 129,
+   "arrival_min": 68.0,
+   "peak_depth_m": 5.2,
+   "x_km": 70.09482958630335,
+   "z_km": 28.62429000854015,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Chaurikharka",
+   "approx": false,
+   "km": 31.8,
+   "ground_m": 2343,
+   "off_path_km": 0.77,
+   "cell": 159,
+   "arrival_min": 80.0,
+   "peak_depth_m": 3.9,
+   "x_km": 70.08626575726646,
+   "z_km": 33.807928861246204,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  },
+  {
+   "name": "Jubing",
+   "approx": false,
+   "km": 44.8,
+   "ground_m": 1507,
+   "off_path_km": 0.66,
+   "cell": 224,
+   "arrival_min": 106.1,
+   "peak_depth_m": 4.5,
+   "x_km": 67.04495440585072,
+   "z_km": 44.62886131980915,
+   "source": "Open-Meteo geocoder (GeoNames)"
+  }
+ ],
+ "note": "Modelled channel depth at the river path, not a map of flooded ground."
+}
