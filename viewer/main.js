@@ -39,7 +39,7 @@ $('#kicker').textContent = site.kicker;
 $('#title').textContent = site.title;
 $('#lede').textContent = site.lede;
 $('#problem').textContent = site.problem || '';
-$('#stats').replaceChildren(...site.stats.map(([label, value, unit]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), n = document.createElement('span'); dt.textContent = label; n.textContent = value; n.dataset.count = typeof value === 'number' ? value : ''; dd.append(n); const u = document.createElement('small'); u.textContent = unit; dd.append(u); d.append(dt, dd); return d; }));
+$('#stats').replaceChildren(...site.stats.map(([label, value, unit]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), n = document.createElement('span'); dt.textContent = label; n.textContent = value; n.dataset.count = typeof value === 'number' ? value : ''; dd.append(n); d.append(dt, dd); if (unit) { const u = document.createElement('small'); u.textContent = unit; d.append(u); } return d; }));
 $$('[data-count]').forEach(n => { if (n.dataset.count !== '') { const v = Number(n.dataset.count); countUp(n, v, x => v % 1 ? x.toFixed(1) : Math.round(x).toLocaleString('en')); } });
 const sw = $('#switch');
 allSites.forEach((s, i) => { const a = document.createElement('a'); a.className = 'chip'; a.href = `?site=${s.id}`; a.setAttribute('aria-current', String(s.id === SITE)); a.innerHTML = `<i aria-hidden="true">${i + 1}</i>`; a.append(`${s.short} ${s.event.date.slice(0, 4)}`);
@@ -133,7 +133,15 @@ function terrainHeight(x, z) {
 }
 const skip = [Math.floor(C.ov_row0) + 1, Math.floor(C.ov_row0 + C.rows * C.dy_m / O.dy_m) - 1, Math.floor(C.ov_col0) + 1, Math.floor(C.ov_col0 + C.cols * C.dx_m / O.dx_m) - 1];
 const overview = buildMesh(ovH, O.rows, O.cols, O.dx_m, O.dy_m, 0, 0, skip), crop = buildMesh(crH, C.rows, C.cols, C.dx_m, C.dy_m, crop0[0], crop0[1], null);
-[overview, crop].forEach(m => { recolor(m); scene.add(m); prepareTerrainRaycast(m); m.geometry.computeBoundingBox();
+// Apron: the DEM tiles end at a hard edge, which shows as empty sky. Mirror the land outward (coarse, 10 cells per step) so the
+// terrain carries on to the fog. Heights past the edge are mirrored, not measured, and sit outside every village and flood path.
+const AS = 10, aPad = Math.ceil(50000 / (O.dx_m * AS)), aN = Math.ceil((O.cols - 1) / AS) + 1, aM = Math.ceil((O.rows - 1) / AS) + 1;
+const reflectIdx = (k, n) => { const p = 2 * (n - 1); k = ((k % p) + p) % p; return k > n - 1 ? p - k : k; };
+const aCols = aN + 2 * aPad, aRows = aM + 2 * aPad, aH = new Int16Array(aRows * aCols);
+for (let r = 0; r < aRows; r++) for (let q = 0; q < aCols; q++) aH[r * aCols + q] = ovH[reflectIdx((r - aPad) * AS, O.rows) * O.cols + reflectIdx((q - aPad) * AS, O.cols)];
+const apron = buildMesh(aH, aRows, aCols, O.dx_m * AS, O.dy_m * AS, -aPad * AS * O.dx_m / 1000, -aPad * AS * O.dy_m / 1000, [aPad, aPad + aM - 1, aPad, aPad + aN - 1]);
+apron.material.polygonOffset = true; apron.material.polygonOffsetFactor = 2; apron.material.polygonOffsetUnits = 8; apron.userData.apron = true;
+[overview, crop, apron].forEach(m => { recolor(m); scene.add(m); if (!m.userData.apron) prepareTerrainRaycast(m); m.geometry.computeBoundingBox();
   m.material.onBeforeCompile = shader => {
     shader.uniforms.uReveal = revealUniform; shader.uniforms.uLake = { value: new THREE.Vector2(lake.x, lake.z) };
     shader.vertexShader = 'varying vec3 vTerrainWorld; varying vec2 vGround;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTerrainWorld = (modelMatrix * vec4(position, 1.0)).xyz; vGround = vTerrainWorld.xz;');
@@ -693,30 +701,13 @@ function showEnsemble(runs, best) {   // every run as an outline whose width is 
 function clearEnsemble() { if (ensGroup) { scene.remove(ensGroup); ensGroup = null; } }
 
 // ---------- intro ----------
-function setupIntro() {   // shown on a bare URL; a ?site= or ?intro=0 link goes straight to the tool
+function setupIntro() {   // a 10-second sequence on a bare URL, then the app; a ?site= or ?intro=0 link goes straight to the tool
   const el = $('#intro'), q = new URLSearchParams(location.search);
   if (q.has('site') || q.get('intro') === '0') { el.hidden = true; return; }
-  const scroller = $('#in-scroll'); document.body.style.overflow = 'hidden';
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); }), { root: scroller, threshold: 0.25 });
-  el.querySelectorAll('.in-s').forEach(s => io.observe(s));
-  const leave = tabName => {
-    io.disconnect(); el.classList.add('gone'); document.body.style.overflow = ''; setTimeout(() => { el.hidden = true; }, 600);
-    if (tabName) openTab(tabName);
-  };
-  el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => leave(b.dataset.go)));
-  // One wheel gesture or key press moves exactly one section, so the page cannot be dragged halfway or skipped through.
-  const secs = [...el.querySelectorAll('.in-s')]; let at = 0, busy = false;
-  const page = dir => {
-    if (busy) return; const next = Math.max(0, Math.min(secs.length - 1, at + dir)); if (next === at) return;
-    at = next; busy = true; scroller.scrollTo({ top: secs[at].offsetTop, behavior: 'smooth' }); setTimeout(() => { busy = false; }, 850);
-  };
-  scroller.addEventListener('wheel', e => { if (matchMedia('(max-width:900px),(max-height:620px)').matches) return; e.preventDefault(); if (Math.abs(e.deltaY) > 4) page(Math.sign(e.deltaY)); }, { passive: false });
-  addEventListener('keydown', e => {
-    if (el.hidden || el.classList.contains('gone')) return;
-    const k = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 }[e.key]; if (k && e.target.tagName !== 'BUTTON') { e.preventDefault(); page(k); }
-    else if (e.key === 'Home') { at = 0; scroller.scrollTo({ top: 0, behavior: 'smooth' }); } else if (e.key === 'End') { at = secs.length - 1; scroller.scrollTo({ top: secs[at].offsetTop, behavior: 'smooth' }); }
-  });
-  scroller.addEventListener('scrollend', () => { const i = secs.findIndex(s => Math.abs(s.offsetTop - scroller.scrollTop) < 8); if (i >= 0) at = i; });
+  const DURATION = reducedMotion.matches ? 5000 : 10200;
+  el.classList.add('run');
+  if (!reducedMotion.matches) el.querySelectorAll('[data-n]').forEach(n => { const v = Number(n.dataset.n); setTimeout(() => countUp(n, v, x => Math.round(x)), 1300); });
+  setTimeout(() => { el.classList.add('gone'); setTimeout(() => { el.hidden = true; }, 800); }, DURATION);
 }
 
 // ---------- loop ----------

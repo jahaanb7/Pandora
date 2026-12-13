@@ -4,9 +4,10 @@
  "region": "Rasuwa, Nepal",
  "range": "Central Himalaya",
  "tiles": [
+  "N28E084",
   "N28E085",
-  "N27E085",
-  "N27E084"
+  "N27E084",
+  "N27E085"
  ],
  "path_geojson": "sites/bhote-koshi/river_centerline.geojson",
  "overview_factor": 8,
