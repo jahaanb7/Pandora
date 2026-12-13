@@ -12,3 +12,6 @@ data/cache/
 *.npy
 *.npz
 video/out/
+
+# local-only folders
+video/

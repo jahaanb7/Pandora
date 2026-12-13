@@ -4,7 +4,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW, CACHE, VDATA = (os.path.join(ROOT, p) for p in ("data/raw", "data/cache", "viewer/data"))
 for d in (RAW, CACHE, VDATA): os.makedirs(d, exist_ok=True)
 LAKE = (27.9127, 88.1968)           # lat, lon of the flat lake patch found in the Copernicus DEM
-CUTOFF = "2021-12-31"               # blind-test data cutoff, fixed in PLAN.md section 5 before any run
+CUTOFF = "2021-12-31"               # blind-test data cutoff, fixed in docs/PROTOCOL.md before any run
 FAILURE = "2023-10-03"              # failure date (Sattar et al., Science 387)
 STAC = "https://earth-search.aws.element84.com/v1/search"
 

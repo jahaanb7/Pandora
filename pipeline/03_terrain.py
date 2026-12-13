@@ -9,7 +9,7 @@ F = 4; h, w = (a.shape[0] // F) * F, (a.shape[1] // F) * F
 ov = a[:h, :w].reshape(h // F, F, w // F, F).mean(axis=(1, 3))
 r0 = int((28 - LAKE[0]) / s) - 260; c0 = int((LAKE[1] - 88) / s) - 290; R, C = 520, 580   # 30 m crop (about 15.9 km x 16.1 km)
 cr = a[r0:r0 + R, c0:c0 + C]
-# lake mask: flood fill of flat cells near 5195 m from the seed (same rule as video/lib.js)
+# lake mask: flood fill of flat cells near 5195 m from the seed
 gy, gx = np.gradient(cr, M_LAT, dx_m); slope = np.degrees(np.arctan(np.hypot(gx, gy)))
 sr, sc = int((28 - LAKE[0]) / s) - r0, int((LAKE[1] - 88) / s) - c0
 lakeZ = float(np.median(cr[sr - 3:sr + 4, sc - 3:sc + 4])); mask = np.zeros(cr.shape, np.uint8); dq = deque([(sr, sc)])

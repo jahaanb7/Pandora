@@ -1,4 +1,4 @@
-"""Run the frozen blind hindcast (see PROTOCOL.md). Usage from the repo root: python -m sim.run_blind  -> data/processed/blind_results.json"""
+"""Run the frozen blind hindcast (see docs/PROTOCOL.md). Usage from the repo root: python -m sim.run_blind  -> data/processed/blind_results.json"""
 import json, numpy as np
 from . import model as M, smc, baselines as B, scoring as S
 FAIL = np.datetime64("2023-10-03"); CUT = "2021-12-31"; SIG = 0.5; WIN = 30

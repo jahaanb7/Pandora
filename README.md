@@ -86,14 +86,14 @@ This needs the Copernicus GLO-30 elevation tiles named in `sites/<id>/site.json`
 | `sim/` | Slope model, particle filter, baselines, scoring, flood routing, tests |
 | `pipeline/` | Data scripts and the per-site build |
 | `sites/` | One config per flood: location, villages, facts and sources |
-| `docs/` | Project overview (`OVERVIEW.md`), fact sheet with sources (`FACTS.md`), design notes, screenshots |
+| `docs/` | Project overview (`OVERVIEW.md`), fact sheet with sources (`FACTS.md`), the blind-test protocol (`PROTOCOL.md`), screenshots |
 | `data/raw/` | Downloaded satellite data and terrain. Not committed. |
 
 ## Status and limitations
 
 Status: working prototype. The data pipeline, the forecasting core and the viewer are built and tested. The flood model is a simplified 1-D model and has not been validated against a published flood. Use it for planning. It does not send real warnings.
 
-The blind test on South Lhonak came out negative. Using only data up to the end of 2021, the filter did not warn before the October 2023 failure, because the moraine's motion stayed below the noise floor. Details are in `PROTOCOL.md`.
+The blind test on South Lhonak came out negative. Using only data up to the end of 2021, the filter did not warn before the October 2023 failure, because the moraine's motion stayed below the noise floor. Details are in `docs/PROTOCOL.md`.
 
 - The flood model is 1-D and ignores inertia. Channel width, roughness and debris load are assumptions, not measurements.
 - On Bhote Koshi the arrival times are compared against the geopera reconstruction, which is itself a model, not a measurement.
