@@ -10,7 +10,7 @@ def field(pairs):
         t = track(V.load(a), V.load(b), patch=48, stride=24); t = t[t[:, 4] > 0.5]; med = np.median(t[:, 2:4], axis=0)
         for x, y, dx, dy, c in t: acc.setdefault((int(x // 24), int(y // 24)), []).append(((dx - med[0]) * 10 / g, (dy - med[1]) * 10 / g))
     return {k: np.median(v, axis=0) for k, v in acc.items() if len(v) >= 3}
-P = V.pairs(); h1 = [p for p in P if p[0] < "2020-07"]; h2 = [p for p in P if "2020-07" <= p[0]]
+P = V.pairs(); h1 = [p for p in P if p[0] < "2020-07" and p[1] <= CUTOFF]; h2 = [p for p in P if "2020-07" <= p[0] and p[1] <= CUTOFF]   # explicit pre-cutoff guard
 print(len(h1), "pairs winter 2019-20,", len(h2), "pairs winter 2020-21 (pre-cutoff)")
 A, B = field(h1), field(h2); out = []
 for k in set(A) & set(B):

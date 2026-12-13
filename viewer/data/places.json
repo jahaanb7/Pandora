@@ -1,0 +1,31 @@
+{
+ "places": [
+  {
+   "name": "Lachen",
+   "approx": false,
+   "km": 52.67223655108805,
+   "ground_m": 2521.876708984375,
+   "off_path_km": 0.46,
+   "source": "Open-Meteo geocoder",
+   "cell": 263,
+   "arrival_min": 60.0,
+   "peak_depth_m": 20.2,
+   "x_km": 54.3896,
+   "z_km": 29.6312
+  },
+  {
+   "name": "Chungthang",
+   "approx": true,
+   "km": 68.07052102312657,
+   "ground_m": 1787.8265380859375,
+   "off_path_km": null,
+   "source": "approximate, from memory",
+   "cell": 340,
+   "arrival_min": 72.0,
+   "peak_depth_m": 16.5,
+   "x_km": 60.8868,
+   "z_km": 41.4271
+  }
+ ],
+ "note": "Modelled channel depth at the river path, not a map of flooded ground. The flood model is one-dimensional and unvalidated."
+}
