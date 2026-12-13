@@ -159,7 +159,7 @@
   "short": "Dig Tsho",
   "kicker": "Khumbu, Nepal \u00b7 4,364 m",
   "title": "Dig Tsho",
-  "lede": "On the afternoon of 4 August 1985 an ice avalanche dropped into a lake above Thame and a wave went over its moraine dam.",
+  "lede": "A glacier lake burst on 4 August 1985. It destroyed a hydro plant and 14 bridges.",
   "story": [
     "The lake drained between 5 and 7 million m\u00b3 in a few hours. The flood destroyed the Namche small hydro plant about 11 km below, fourteen trekking bridges and around thirty houses.",
     "Nobody was warned in time here either. No satellite was watching in 1985, so this site is a test of the flood model alone: given the volume, how well does it reproduce what was recorded?",
@@ -182,5 +182,6 @@
       14,
       "along the valley"
     ]
-  ]
+  ],
+  "problem": ""
 }

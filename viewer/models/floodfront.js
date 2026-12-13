@@ -119,16 +119,16 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         vec3 water = mix(vec3(0.66, 0.35, 0.15), vec3(0.27, 0.14, 0.07), deep);
         water = mix(water, vec3(0.29, 0.31, 0.32), 0.16 * smoothstep(0.7, 1.0, deep));
         water *= 0.86 + turbulence * 0.28;
-        water += roll * vec3(0.065, 0.055, 0.04);
+        water += roll * vec3(0.02, 0.016, 0.012);
         float debris = smoothstep(0.64, 0.80, n0.x) * smoothstep(0.40, 0.65, n1.x);
         water = mix(water, vec3(0.105, 0.085, 0.065), debris * 0.8);
         float distanceToFront = (uFront - vUv.y) * uLength;
         float surge = 1.0 - smoothstep(0.015, max(0.12, uWidth * 0.8), distanceToFront);
         float leading = 1.0 - smoothstep(0.0, 0.018, distanceToFront);
         float bankFoam = (1.0 - smoothstep(0.025, 0.20, edge))
-                       * smoothstep(0.35, 0.62, turbulence + 0.12 * sin(phase));
+                       * smoothstep(0.42, 0.7, turbulence);
         float surgeFoam = surge * smoothstep(0.28, 0.64, turbulence + surge * 0.16);
-        float foam = clamp(max(bankFoam, surgeFoam) + leading * 0.8 + roll * deep * 0.12, 0.0, 1.0);
+        float foam = clamp(max(bankFoam, surgeFoam) + leading * 0.8 , 0.0, 1.0);
         water = mix(water, vec3(0.94, 0.94, 0.87), foam);
         // World-space UV tangents follow bends without changing the ribbon geometry.
         vec3 dx = dFdx(vWorldPosition), dy = dFdy(vWorldPosition);

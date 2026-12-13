@@ -9,7 +9,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   console.log(w, JSON.stringify(r), r.sw <= r.cw ? 'PASS no sideways scroll' : 'FAIL sideways scroll');
   if (w === 1440) { await p.screenshot({ path: `${process.argv[2]}/preview-full.png`, clip: { x: 120, y: 0, width: 1200, height: 630 } }); }
   if (w === 390) await p.screenshot({ path: `${process.argv[2]}/m390.png` });
-  for (const id of ['villages', 'record']) { await p.evaluate(i => scrollTo({ top: document.getElementById(i).offsetTop, behavior: 'instant' }), id); await p.waitForTimeout(1800); if (w === 1440) await p.screenshot({ path: `${process.argv[2]}/s-${id}.png` }); }
+  for (const id of ['flood','villages','numbers','record']) { await p.evaluate(i => scrollTo({ top: document.getElementById(i).offsetTop, behavior: 'instant' }), id); await p.waitForTimeout(1800); if (id==='flood') await p.evaluate('window.__setMinute(70)'), await p.waitForTimeout(3500); if (w === 1440) await p.screenshot({ path: `${process.argv[2]}/s-${id}.png` }); }
   await p.close();
 }
 await b.close(); srv.kill();

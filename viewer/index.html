@@ -1,69 +1,87 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Pandora · glacier lake floods, replayed</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Two real glacier-lake floods in the Himalaya, rebuilt on satellite terrain and replayed against what was recorded."><link rel="icon" href="data:,"><meta name="theme-color" content="#0d1815"><link rel="canonical" href="https://github.com/jahaanb7/Pandora">
-<meta property="og:type" content="website"><meta property="og:title" content="Pandora: glacier lake floods, replayed"><meta property="og:description" content="Two real Himalayan lake outbursts rebuilt on satellite terrain and compared with the record. Planning support, not an early-warning system."><meta property="og:image" content="preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="South Lhonak Lake title over 3D terrain">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Pandora: glacier lake floods, replayed"><meta name="twitter:description" content="Two real Himalayan lake outbursts rebuilt on satellite terrain and compared with the record."><meta name="twitter:image" content="preview.jpg">
-<link rel="preload" href="fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<html lang="en"><head><meta charset="utf-8"><title>Tsho · glacier lake floods, replayed</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A planning tool for glacier-lake floods: replay two real Himalayan outbursts on satellite terrain and get warning time per village."><link rel="icon" href="data:,">
+<meta name="theme-color" content="#0d1815"><link rel="canonical" href="https://github.com/jahaanb7/Pandora">
+<meta property="og:type" content="website"><meta property="og:title" content="Tsho: glacier lake floods, replayed"><meta property="og:description" content="Warning time per village for real Himalayan lake outbursts, computed on satellite terrain and checked against the record. Planning support, not an early-warning system."><meta property="og:image" content="preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tsho map tool showing a Himalayan lake and valley">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Tsho: glacier lake floods, replayed"><meta name="twitter:description" content="Warning time per village for real Himalayan lake outbursts."><meta name="twitter:image" content="preview.jpg">
+<link rel="preload" href="fonts/big-shoulders-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="ui/style.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 </head><body class="loading">
-<a class="skip" href="#content">Skip to content</a>
+<a class="skip" href="#panel">Skip to panel</a>
 <div id="gl" role="img" aria-label="3D terrain of the lake and valley with the modelled flood" aria-describedby="gl-description"></div>
-<p id="gl-description" class="sr-only">Satellite terrain of the selected lake and its river valley. A brown ribbon shows the modelled flood moving downstream. Settlements are listed in the Villages section.</p>
-<div id="station-labels" aria-hidden="true"></div>
+<p id="gl-description" class="sr-only">Satellite terrain of the selected lake and its river valley. A brown ribbon shows the modelled flood moving downstream and water rises over small 3D villages. Settlements and warning times are in the Villages panel.</p>
+<div id="station-labels"></div>
 <div id="curtain" aria-hidden="true"></div>
-<header class="nav">
-  <a class="brand" href="./" aria-label="Pandora, home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 9 6l4 7 3-4 6 10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Pandora</a>
-  <nav aria-label="Sections"><a href="#event">Event</a><a href="#flood">Flood</a><a href="#villages">Villages</a><a href="#record">Record</a><a href="#method">Method</a></nav>
-  <div class="seg" role="radiogroup" aria-label="Map style"><button role="radio" aria-checked="true" data-style="natural" tabindex="0">Natural</button><button role="radio" aria-checked="false" data-style="elevation" tabindex="-1">Elevation</button><button role="radio" aria-checked="false" data-style="relief" tabindex="-1">Relief</button></div>
-</header>
-<main id="content" tabindex="-1">
-<section class="hero" id="top" data-cam="lake">
-  <div class="hero-copy"><p class="kicker" id="kicker"></p><h1 id="title" aria-label=""></h1><p class="lede" id="lede"></p></div>
-  <div class="switch" id="switch" role="group" aria-label="Choose a lake"><span class="switch-label">Place</span></div>
-  <a class="cue" href="#event"><span>Scroll</span><i aria-hidden="true"></i></a>
-</section>
-<section id="event" class="beat" data-cam="valley"><div class="glass wide">
-  <p class="eyebrow">What happened</p><h2 id="event-title"></h2>
-  <div class="cols"><div id="story" class="prose"></div><dl id="stats" class="stats"></dl></div>
-</div></section>
-<section id="flood" class="tall" data-cam="follow"><div class="sticky"><div class="glass dock" role="group" aria-label="Flood playback">
-  <p class="eyebrow">The flood, minute by minute</p>
-  <div class="clockrow"><output id="clock" class="clock" aria-live="off">00:00</output><span class="unit">min after breach</span></div>
-  <div class="readout"><div><span class="k">Front</span><span id="front" class="v">Dry</span></div><div><span class="k">Flow</span><span id="discharge" class="v">—</span></div></div>
-  <input id="time" type="range" min="0" max="240" step="0.5" value="0" aria-label="Flood time in minutes after breach">
-  <div class="ctl"><button id="play" class="btn primary" aria-pressed="false" aria-keyshortcuts="Space">Play</button><label class="sel"><span class="sr-only">Speed</span><select id="speed"><option value="4">4×</option><option value="16" selected>16×</option><option value="48">48×</option></select></label><span class="hint">or scroll</span></div>
-</div></div></section>
-<section id="villages" class="beat" data-cam="valley"><div class="glass wide">
-  <p class="eyebrow">Villages on the river</p><h2>How long would people have had?</h2>
-  <p class="sub">Modelled arrival of the flood at each settlement, and what is left once you subtract the time to raise an alert and to move to safe ground. Choose your own delays.</p>
-  <div class="planner"><label>Time to raise the alert <span class="tag">assumed</span><span class="field"><input id="alert" type="number" min="0" max="120" value="10" inputmode="numeric"><em>min</em></span></label><label>Time to reach safe ground <span class="tag">assumed</span><span class="field"><input id="evac" type="number" min="0" max="180" value="20" inputmode="numeric"><em>min</em></span></label></div>
-  <ol id="places" class="places"></ol>
-  <p class="note">Depths are modelled water depth in the river channel, not a map of flooded ground.</p>
-</div></section>
-<section id="record" class="beat" data-cam="lake"><div class="glass wide">
-  <p class="eyebrow">Model against the record</p><h2 id="record-title">Does the model match what was measured?</h2>
-  <div id="compare" class="compare"></div>
-  <h3>What the records say</h3><ul id="observed" class="observed"></ul>
-</div></section>
-<section id="warning" class="beat" data-cam="lake" hidden><div class="glass wide">
-  <p class="eyebrow">Blind test</p><h2>Could satellites have warned us?</h2>
-  <p class="verdict"><span class="no">No.</span> <span id="verdict-line"></span></p>
-  <div id="months" class="months" role="img" aria-label="Forecast probability in each of 44 monthly runs"></div>
-  <p class="note" id="months-note"></p>
-</div></section>
-<section id="method" class="beat" data-cam="lake"><div class="glass wide">
-  <p class="eyebrow">How it works</p><h2>Five steps, each one checkable</h2>
-  <ol class="steps">
-   <li><b>Acquire</b><span>Sentinel-1 radar and Sentinel-2 optical scenes, a 30 m terrain model, ERA5 temperature.</span></li>
-   <li><b>Track</b><span>Phase correlation between image pairs gives ground motion. Measured noise on stable ground: about 0.3 to 0.4 m.</span></li>
-   <li><b>Forecast</b><span>A particle filter on an inverse-velocity failure law, run with data only up to the cutoff.</span></li>
-   <li><b>Flood</b><span>A 1-D Manning diffusive-wave router along the real river path, with debris bulking.</span></li>
-   <li><b>Plan</b><span>Arrival time minus alert delay minus evacuation time, per settlement.</span></li>
-  </ol>
-  <p class="note">This is planning support, not an early-warning system. The flood model is one dimension, its width and roughness are assumed, and it has not been validated beyond the comparisons above.</p>
-</div></section>
-</main>
-<footer class="foot"><span>Pandora · terrain Copernicus GLO-30 · open data</span><a href="https://github.com/jahaanb7/Pandora">Source and README</a></footer>
+
+<nav class="rail glass" aria-label="Tools">
+  <a class="logo" href="./" aria-label="Tsho, home"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="8" rx="11" ry="4.5"/><path d="M16 12.5v4"/><path d="M5 21c3.6-3 7.2 3 11 0s7.4 3 11 0"/><path d="M9 27c2.6-2 5.2 2 7.8 0s5.2 2 7.2 0" stroke-opacity=".6"/></svg></a>
+  <button data-tab="event" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg><span>Event</span></button>
+  <button data-tab="flood" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/></svg><span>Flood</span></button>
+  <button data-tab="villages" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.500-6-10a6 6 0 1 1 12 0c0 4.500-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><span>Villages</span></button>
+  <button data-tab="numbers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg><span>Numbers</span></button>
+  <button data-tab="check" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg><span>Check</span></button>
+  <button data-tab="layers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>Layers</span></button>
+</nav>
+
+<aside id="panel" class="panel glass" aria-label="Tool panel" tabindex="-1">
+  <button class="x" id="panel-close" aria-label="Close panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <section data-panel="event">
+    <p class="eyebrow" id="kicker"></p><h1 id="title"></h1><p class="lede" id="lede"></p><p class="problem" id="problem"></p>
+    <dl id="stats" class="stats"></dl>
+    <button id="watch" class="btn primary big" type="button">Watch the flood</button>
+  </section>
+  <section data-panel="flood" hidden>
+    <p class="eyebrow">Scenario</p><h2>Change the flood</h2><p class="sub">Move a slider and the flood is recomputed in your browser.</p>
+    <div class="controls">
+      <label class="ctrl"><span>Water released <em class="tag" id="vol-tag">published</em></span><input id="vol" type="range"><output id="vol-out"></output></label>
+      <label class="ctrl"><span>Channel roughness <em class="tag">assumed</em></span><input id="rough" type="range" min="0.03" max="0.12" step="0.005"><output id="rough-out"></output></label>
+    </div>
+    <button id="reset" class="btn" type="button">Reset scenario</button>
+  </section>
+  <section data-panel="villages" hidden>
+    <p class="eyebrow">Warning time</p><h2>Per village</h2>
+    <div class="controls">
+      <label class="ctrl"><span>Time to raise the alert <em class="tag">assumed</em></span><input id="alert" type="range" min="0" max="60" step="1" value="10"><output id="alert-out"></output></label>
+      <label class="ctrl"><span>Time to reach safe ground <em class="tag">assumed</em></span><input id="evac" type="range" min="0" max="90" step="1" value="20"><output id="evac-out"></output></label>
+    </div>
+    <ol id="places" class="places"></ol>
+    <button id="csv" class="btn primary" type="button">Download CSV</button>
+  </section>
+  <section data-panel="numbers" hidden>
+    <p class="eyebrow">Numbers</p><h2>How sure is it?</h2>
+    <div class="kpis"><div><b id="k1">—</b><span>min to first village</span></div><div><b id="k2">—</b><span>m³/s peak flow</span></div><div><b id="k3">—</b><span>lack time</span></div></div>
+    <figure><figcaption>Time budget per village</figcaption><div id="ch-budget"></div></figure>
+    <figure><figcaption>Flow past each village</figcaption><div id="ch-hydro"></div></figure>
+    <figure><figcaption>Peak flow down the river</figcaption><div id="ch-peak"></div></figure>
+    <p class="note" id="ch-note"></p>
+  </section>
+  <section data-panel="check" hidden>
+    <p class="eyebrow">Check</p><h2 id="record-title">Model against the record</h2>
+    <div id="compare" class="compare"></div>
+    <div id="warning" hidden><p class="verdict"><span class="no">No.</span> <span id="verdict-line"></span></p><div id="months" class="months" role="img" aria-label="Forecast probability in each of 44 monthly runs"></div></div>
+    <details class="src"><summary>Sources and limits</summary><ul id="observed" class="observed"></ul><p class="note">Planning support, not an early-warning system. The flood model is one-dimensional; width and roughness are assumed. Houses and the water over them are schematic: height follows modelled channel depth, drawn 2× exaggerated.</p></details>
+  </section>
+  <section data-panel="layers" hidden>
+    <p class="eyebrow">Map</p><h2>Layers</h2>
+    <div class="seg" role="radiogroup" aria-label="Map style"><button role="radio" aria-checked="true" data-style="natural" tabindex="0">Natural</button><button role="radio" aria-checked="false" data-style="elevation" tabindex="-1">Elevation</button><button role="radio" aria-checked="false" data-style="relief" tabindex="-1">Relief</button></div>
+    <label class="check"><input type="checkbox" id="l-villages" checked> Villages in 3D</label>
+    <label class="check"><input type="checkbox" id="l-route" checked> River route</label>
+    <label class="check"><input type="checkbox" id="l-pins" checked> Pins and labels</label>
+  </section>
+</aside>
+
+<header class="topbar"><div class="switch" id="switch" role="group" aria-label="Choose a lake"></div></header>
+<aside id="selection" class="selection glass" aria-live="polite" hidden></aside>
+<div class="playbar glass" role="group" aria-label="Flood playback">
+  <button id="play" class="btn primary" aria-pressed="false">Play</button>
+  <output id="clock" class="clock" aria-live="off">00:00</output>
+  <div class="scrub"><input id="time" type="range" min="0" max="240" step="0.5" value="0" aria-label="Flood time in minutes after breach"><div id="ticks" class="ticks" aria-hidden="true"></div></div>
+  <div class="read"><span class="k">Front</span><span id="front" class="v">Dry</span></div>
+  <div class="read"><span class="k">Hit</span><span id="hit" class="v">0</span></div>
+  <label class="sel"><span class="sr-only">Speed</span><select id="speed"><option value="4">4×</option><option value="16" selected>16×</option><option value="48">48×</option></select></label>
+</div>
+<div class="mapctl glass" role="radiogroup" aria-label="Camera"><button role="radio" aria-checked="true" data-camera="lake">Lake</button><button role="radio" aria-checked="false" data-camera="valley">Valley</button><button role="radio" aria-checked="false" data-camera="follow">Follow</button></div>
+<span id="discharge" class="sr-only"></span>
 <p id="arrival-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
 <script type="module" src="main.js"></script></body></html>
