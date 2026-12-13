@@ -1,33 +1,26 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Pandora · South Lhonak</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui/style.css">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="ui/style.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 </head><body>
-<header><p class="eyebrow">South Lhonak Lake, Sikkim · retrospective test</p><a href="../README.md">README ↗</a></header>
-<main>
-<section class="answer" aria-labelledby="question">
-<h1 id="question">Would the<br>satellites have<br>warned us?</h1>
-<p id="verdict"><span aria-hidden="true">No.</span> <span class="caption">No warning issued</span></p>
-<div class="evidence"><p id="forecast-summary"></p>
-<p>The model watched Sentinel-2 images for the ground moving. Over winter, the moraine moved less than the measurement noise (about <span class="number">0.3</span> to <span class="number">0.4 m</span>), so the model had nothing to go on and stayed at its prior.</p>
-<p>One event cannot show that this method fails or works. It shows what these data could and could not see.</p></div>
-</section>
-<figure class="place">
-<section id="scene" aria-label="Interactive terrain and modelled flood">
-<nav role="radiogroup" aria-label="Camera presets"><button role="radio" data-camera="lake" aria-checked="true" tabindex="0">Lake</button><button role="radio" data-camera="valley" aria-checked="false" tabindex="-1">Valley</button><button role="radio" data-camera="follow" aria-checked="false" tabindex="-1">Follow flood</button></nav>
-<div class="scene-note"><p id="status">Loading terrain…</p>Copernicus GLO-30 terrain · 30 m crop / 120 m overview<br>Sentinel-1 &amp; swath: illustrative position, not an orbit</div>
+<a class="skip" href="#content">Skip to content</a>
+<header><p>South Lhonak Lake, Sikkim · retrospective test</p><a href="../README.md">README ↗</a></header>
+<main id="content" tabindex="-1">
+<figure class="place"><section id="scene" aria-label="Interactive terrain and modelled flood">
+<div class="camera-controls" role="radiogroup" aria-label="Camera presets"><button role="radio" data-camera="lake" aria-checked="true" tabindex="0">Lake</button><button role="radio" data-camera="valley" aria-checked="false" tabindex="-1">Valley</button><button role="radio" data-camera="follow" aria-checked="false" tabindex="-1">Follow flood</button></div>
+<svg id="skeleton" viewBox="0 0 600 500" aria-hidden="true"><g fill="none" stroke="currentColor"><path pathLength="1000" d="M0 370 Q100 90 260 250 T600 100 M0 400 Q120 130 260 280 T600 140 M0 440 Q130 170 260 310 T600 190 M0 480 Q140 210 260 350 T600 240 M0 310 Q100 30 260 210 T600 50"/></g></svg>
 <div id="station-labels"></div><span id="fps" hidden></span>
-</section>
-<figcaption>Flood model: one dimension, assumed channel width, roughness and sediment load; not checked against the real flood. Satellite drawn larger than life.</figcaption>
-</figure>
-<section class="stations-section" aria-labelledby="stations-heading"><h2 id="stations-heading">Flood, minutes after the breach</h2>
-<table><thead><tr><th scope="col">km</th><th scope="col">arrives</th><th scope="col">peak m³/s</th></tr></thead><tbody id="stations"></tbody></table></section>
-<section class="time-section" aria-label="Satellite observations, forecasts and flood transport">
-<div id="strip"><div class="strip-inner"><div class="strip-labels"><span>Radar passes</span><span>Clear optical</span><span>Probability<br><small>Filter / dashed prior</small></span></div>
-<canvas id="forecast" tabindex="0" role="img" aria-label="Radar and clear optical passes and forecast probabilities, March 2020 to 3 October 2023. Focus and use left and right arrows to inspect monthly forecasts."></canvas>
-<output id="forecast-tooltip" aria-live="polite" hidden></output></div></div>
-<div class="timeline"><button id="play" aria-pressed="false" aria-keyshortcuts="Space">Play</button><label for="speed">Speed</label><select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select><label for="time">Flood time</label><input id="time" type="range" min="0" max="240" step="0.1" value="0"><output id="clock">00:00</output><span>Front <strong id="front">—</strong></span><span>Discharge <strong id="discharge">—</strong></span></div>
-</section>
-</main><script type="module" src="main.js"></script></body></html>
+<div class="story"><h1 id="question">A lake burst. A flood ran down the valley.</h1><p id="caption" aria-live="polite" aria-atomic="true">3 October 2023. A glacier lake at 5,200 m in Sikkim bursts.</p><p id="verdict" aria-hidden="true"><span>No.</span> <span>No warning issued</span></p></div>
+</section><figcaption id="scene-description"><span id="view-description">Lake view: terrain, lake and modelled channel flood.</span> Copernicus GLO-30; 30 m crop / 120 m overview. Satellite position illustrative.</figcaption></figure>
+<aside class="workbench" aria-label="Satellite to impact pipeline">
+<nav class="pipeline" aria-label="Pipeline stages"><span id="pipeline-dot" aria-hidden="true"></span><button data-stage="acquire" aria-current="step">Acquire</button><button data-stage="track">Track</button><button data-stage="forecast-stage">Forecast</button><button data-stage="flood-stage">Flood</button><button data-stage="impact">Impact</button></nav>
+<div class="stage-scroll">
+<section id="acquire" class="stage" aria-labelledby="acquire-heading"><p class="eyebrow">01 / Acquire</p><h2 id="acquire-heading">Watch the lake</h2><p>Sentinel-1 radar and Sentinel-2 optical images record the landscape between satellite passes.</p><p id="status">Loading terrain…</p><p>Satellite and swath are drawn larger than life.</p></section>
+<section id="track" class="stage" aria-labelledby="track-heading"><p class="eyebrow">02 / Track</p><h2 id="track-heading">Movement below the noise</h2><p>The model watched Sentinel-2 images for the ground moving. Over winter, the moraine moved less than the measurement noise (about 0.3 to 0.4 m), so the model had nothing to go on and stayed at its prior.</p></section>
+<section id="forecast-stage" class="stage" aria-labelledby="forecast-heading"><p class="eyebrow">03 / Forecast</p><h2 id="forecast-heading">What could the data see?</h2><p id="forecast-summary"></p><div id="forecast-grid"></div><p>One event cannot show that this method fails or works. It shows what these data could and could not see.</p></section>
+<section id="flood-stage" class="stage" aria-labelledby="flood-heading"><p class="eyebrow">04 / Flood</p><h2 id="flood-heading">Follow the channel</h2><div class="timeline"><button id="play" aria-pressed="false" aria-keyshortcuts="Space">Play</button><button id="replay">Replay</button><label for="speed">Speed</label><select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16" selected>16×</option></select><label for="time">Flood time (minutes)</label><input id="time" type="range" min="0" max="240" step="1" value="0"><output id="clock" role="timer" aria-live="off">00:00</output><span>Front <strong id="front">—</strong></span><span>Discharge <strong id="discharge">—</strong></span></div><h3>Minutes after the breach (model)</h3><table><thead><tr><th scope="col">km</th><th scope="col">arrives</th><th scope="col">peak m³/s</th></tr></thead><tbody id="stations"></tbody></table></section>
+<section id="impact" class="stage" aria-labelledby="impact-heading"><p class="eyebrow">05 / Impact</p><h2 id="impact-heading">Time downstream</h2><div id="places"></div><p>These are modelled depths in the river channel, not a map of flooded ground.</p></section>
+</div></aside></main>
+<footer>1-D flood model; assumed width, roughness and sediment; unvalidated. Bore and satellite scale illustrative.</footer>
+<p id="arrival-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+<script type="module" src="main.js"></script></body></html>

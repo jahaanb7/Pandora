@@ -51,27 +51,35 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const uniforms = {
+    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     uTime: { value: 0 }, uFront: { value: 0 },
     uLength: { value: total }, uWidth: { value: width },
   };
   const material = new THREE.ShaderMaterial({
-    uniforms, side: THREE.DoubleSide, transparent: true, depthWrite: true,
+    uniforms, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: true,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     vertexShader: `
+      #include <fog_pars_vertex>
       varying vec2 vUv;
       varying float vDepth;
       varying vec3 vWorldPosition;
       varying vec3 vWorldNormal;
       attribute float depth;
+      uniform float uFront, uLength;
       void main() {
         vUv = uv;
         vDepth = depth;
         vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
         vWorldNormal = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        float frontDist = (uFront - uv.y) * uLength;
+        float bore = .6 * depth * .0014 * smoothstep(0.0, .04, frontDist) * (1.0 - smoothstep(.04, .6, frontDist));
+        vec4 mvPosition = modelViewMatrix * vec4(position + vec3(0.0, bore, 0.0), 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
       }
     `,
     fragmentShader: `
+      #include <fog_pars_fragment>
       uniform float uTime, uFront, uLength, uWidth;
       varying vec2 vUv;
       varying float vDepth;
@@ -141,6 +149,7 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         float bank = smoothstep(0.0, 0.045, edge);
         float frontFade = smoothstep(0.0, 0.003, distanceToFront);
         gl_FragColor = vec4(water, bank * frontFade * mix(0.80, 0.95, deep));
+        #include <fog_fragment>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -159,23 +168,28 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
   mistGeometry.setAttribute('position', new THREE.Float32BufferAttribute(mistPositions, 3));
   mistGeometry.setAttribute('life', new THREE.Float32BufferAttribute(mistLife, 1));
   const mistMaterial = new THREE.ShaderMaterial({
+    fog: true, uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     vertexShader: `
+      #include <fog_pars_vertex>
       attribute float life;
       varying float vLife;
       void main() {
         vLife = life;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
         gl_PointSize = clamp(32.0 / max(0.1, -mvPosition.z), 2.0, 48.0);
       }
     `,
     fragmentShader: `
+      #include <fog_pars_fragment>
       varying float vLife;
       void main() {
         float radius = length(gl_PointCoord * 2.0 - 1.0);
         float soft = 1.0 - smoothstep(0.0, 1.0, radius);
         gl_FragColor = vec4(vec3(0.69, 0.68, 0.62), soft * soft * vLife * 0.14);
+        #include <fog_fragment>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
