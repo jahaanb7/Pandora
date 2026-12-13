@@ -617,8 +617,8 @@ function annAnchors() {
   const mid = pathAt(Math.min(places[0]?.km ?? 8, 12) * 0.6); _ann.path.set(mid.x, terrainHeight(mid.x, mid.z) + 0.05, mid.z);
 }
 const ANN = [
-  () => [{ get: () => SAT_ON && sat.visible ? sat.position : null, text: SAT_INFO.name, sub: SAT_INFO.sub }, { get: () => _ann.lake, text: SITE === 'bhote-koshi' ? 'Landslide source' : 'Glacial lake' }],
-  () => [{ get: () => _ann.moraine, text: SITE === 'bhote-koshi' ? 'Collapse slope' : 'Moraine dam', sub: SITE === 'bhote-koshi' ? 'Where the rock gave way' : 'Rock and ice holding the lake' }, { get: () => SITE === 'bhote-koshi' ? null : _ann.lake, text: SITE === 'bhote-koshi' ? 'Landslide source' : 'Glacial lake' }, { get: () => _ann.rock, text: 'Stable bedrock', sub: 'Sets the 0.3 m noise floor' }],
+  () => [{ get: () => SAT_ON && sat.visible ? sat.position : null, text: SAT_INFO.name, sub: SAT_INFO.sub }, { get: () => _ann.lake, text: SITE === 'bhote-koshi' ? 'Collapse source' : 'Glacial lake' }],
+  () => [{ get: () => _ann.moraine, text: SITE === 'bhote-koshi' ? 'Collapse slope' : 'Moraine dam', sub: SITE === 'bhote-koshi' ? 'Where the rock gave way' : 'Rock and ice holding the lake' }, { get: () => SITE === 'bhote-koshi' ? null : _ann.lake, text: SITE === 'bhote-koshi' ? 'Collapse source' : 'Glacial lake' }, { get: () => _ann.rock, text: 'Stable bedrock', sub: 'Sets the 0.3 m noise floor' }],
   () => [{ get: () => _ann.moraine, text: SITE === 'bhote-koshi' ? 'Collapse slope' : 'Moraine dam', sub: 'Tracked for speed-up' }],
   () => [{ get: () => _ann.moraine, text: 'Breach', sub: 'Where the flood starts' }, { get: () => _ann.path, text: 'Flood path', sub: '30 simulated runs' }],
   () => [],

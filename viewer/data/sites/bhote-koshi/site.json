@@ -6,12 +6,12 @@
  "lake": {
   "lat": 28.271,
   "lon": 85.515,
-  "note": "Landslide collapse; USGS catalog M5.2 at 02:52:10 UTC = 08:37 NPT"
+  "note": "Glacial collapse, cause unresolved; USGS catalog M5.2 at 02:52:10 UTC = 08:37 NPT"
  },
  "event": {
   "date": "2026-08-26",
   "title": "26 August 2026",
-  "summary": "A landslide collapse in Gyirong, Tibet released a flood down the Bhote Koshi into Nepal. It destroyed the Rasuwagadhi border crossing and six hydropower plants.",
+  "summary": "A glacial collapse released a flood down the Bhote Koshi into Nepal. It destroyed the Rasuwagadhi border crossing and six hydropower plants.",
   "sources": [
    "USGS event catalog",
    "Kathmandu Post 28 Aug 2026 (via geopera OBSERVATIONS.csv)",
@@ -52,20 +52,20 @@
    "tag": "MIT"
   }
  ],
- "problem": "There were 16 minutes between the collapse and the first villages.",
+ "problem": "Officials in Rasuwa said they had no advance indication.",
  "short": "Bhote Koshi",
  "kicker": "Rasuwa, Nepal",
  "title": "Bhote Koshi",
- "lede": "A landslide-triggered flood ran 108 km down the Bhote Koshi and Trishuli on 26 August 2026.",
+ "lede": "A glacial collapse about 600 m wide sent a flood 108 km down the Bhote Koshi and Trishuli on 26 August 2026.",
  "story": [
-  "A landslide collapse sent a flood down the Bhote Koshi and Trishuli.",
+  "A glacial collapse about 600 m wide sent a flood down the Bhote Koshi and Trishuli. Its exact cause is still unresolved.",
   "Reference arrival times and depths come from the geopera reconstruction; this viewer runs its own stylised flood model."
  ],
  "stats": [
   [
    "dead",
-   "289",
-   "provisional"
+   "1,399",
+   "at least, in Nepal, as of 15 Sep 2026"
   ],
   [
    "hydropower plants",
