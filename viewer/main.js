@@ -53,6 +53,18 @@ scene.background = new THREE.Color('#8297a5');
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-6, 5, -4); scene.add(sun, new THREE.HemisphereLight(0xbcd4ee, 0x5a5648, 0.9));
 
 const ov0 = [0, 0], crop0 = [(C.tile_col0 * C.dx_m) / 1000, (C.tile_row0 * C.dy_m) / 1000];
+function terrainHeight(x, z) {
+  const cq = (x - crop0[0]) * 1000 / C.dx_m, cr = (z - crop0[1]) * 1000 / C.dy_m;
+  const inCrop = cq >= 0 && cq <= C.cols - 1 && cr >= 0 && cr <= C.rows - 1;
+  const grid = inCrop ? C : O, heights = inCrop ? crH : ovH;
+  const q = THREE.MathUtils.clamp(inCrop ? cq : x * 1000 / O.dx_m, 0, grid.cols - 1);
+  const r = THREE.MathUtils.clamp(inCrop ? cr : z * 1000 / O.dy_m, 0, grid.rows - 1);
+  const col = Math.min(Math.floor(q), grid.cols - 2), row = Math.min(Math.floor(r), grid.rows - 2);
+  const u = q - col, v = r - row, a = row * grid.cols + col;
+  const h = (1 - v) * ((1 - u) * heights[a] + u * heights[a + 1])
+    + v * ((1 - u) * heights[a + grid.cols] + u * heights[a + grid.cols + 1]);
+  return Y(h);
+}
 const skip = [Math.floor(C.ov_row0) + 1, Math.floor(C.ov_row0 + C.rows / 4) - 1, Math.floor(C.ov_col0) + 1, Math.floor(C.ov_col0 + C.cols / 4) - 1];
 const overview = buildMesh(ovH, O.rows, O.cols, O.dx_m, O.dy_m, ov0[0], ov0[1], skip);
 const crop = buildMesh(crH, C.rows, C.cols, C.dx_m, C.dy_m, crop0[0], crop0[1], null);
@@ -77,9 +89,23 @@ beam.position.set(satPos.x + 0.09 * SCALE, satPos.y - 0.1 * SCALE, satPos.z); sc
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.02, 600);
 camera.position.set(lake.x - 3.6, 3.2, lake.z + 4.2); const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(lake).add(new THREE.Vector3(0.6, 0.2, -0.8)); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 0.3; controls.maxDistance = 90; controls.update();
-const points = flood.path.x_km.map((x, i) => new THREE.Vector3(x, Y(flood.path.ground_m[i]) + 0.012, flood.path.z_km[i]));
-// Display width is illustrative; centre elevations and depth scale retain the terrain conversion.
-const ribbon = buildFlood(THREE, points, 0.16); scene.add(ribbon);
+const points = flood.path.x_km.map((x, i) => new THREE.Vector3(x, Math.max(Y(flood.path.ground_m[i]), terrainHeight(x, flood.path.z_km[i])), flood.path.z_km[i]));
+// Three times the model's maximum 60 m channel width; 8 m lift in scene units.
+const floodLift = 0.008;
+const ribbon = buildFlood(THREE, points.map(p => p.clone().add(new THREE.Vector3(0, floodLift, 0))), 0.32,
+  (x, z) => terrainHeight(x, z) + floodLift); scene.add(ribbon);
+function pathAt(distance) {
+  const distances = flood.path.d_km;
+  const d = THREE.MathUtils.clamp(distance, distances[0], distances.at(-1));
+  const i = Math.max(1, distances.findIndex(value => value >= d));
+  return points[i - 1].clone().lerp(points[i], (d - distances[i - 1]) / (distances[i] - distances[i - 1]));
+}
+function followView() {
+  const d = Math.min(sample.distance, flood.path.d_km.at(-1));
+  const front = pathAt(d), position = pathAt(d - 2.5);
+  position.y = Math.max(front.y + 1.4, terrainHeight(position.x, position.z) + 0.35);
+  return { position, target: pathAt(d + 0.5) };
+}
 const labels = [10, 20, 30, 40, 50, 60, 70].map(km => {
   const index = flood.path.d_km.reduce((best, d, i) => Math.abs(d - km) < Math.abs(flood.path.d_km[best] - km) ? i : best, 0);
   const element = document.createElement('span'); element.className = 'station-label';
@@ -131,19 +157,25 @@ function updateFlood() {
   document.querySelector('#discharge').textContent = sample.front < 0 ? '—' : `${Math.round(sample.Q[sample.front]).toLocaleString('en')} m³/s`;
 }
 updateFlood();
+window.__camInfo = () => ({ camY: camera.position.y, groundY: terrainHeight(camera.position.x, camera.position.z), frontKm: sample.distance });
 document.getElementById('status').textContent = `Lake ${meta.lake.area_km2} km² · elevation ${Math.round(LZ)} m · vertical exaggeration ${VE}× · modelled flood`;
 let frames = 0, t0 = performance.now(), previous = null; window.__fps = 0; window.__ready = true;
 renderer.setAnimationLoop((ms) => {
   const dt = previous === null ? 0 : Math.min((ms - previous) / 1000, 0.1); previous = ms;
   if (playing) { minute = Math.min(240, minute + dt * Number(document.querySelector('#speed').value)); if (minute >= 240) setPlaying(false); updateFlood(); }
   sat.userData.update?.(ms / 1000); beam.userData.update?.(ms / 1000); ribbon.userData.update(ms / 1000);
-  const destination = preset === 'follow' ? { target: points[Math.max(0, sample.front)], position: points[Math.max(0, sample.front)].clone().add(new THREE.Vector3(-3, 4, 5)) } : transition;
+  // Clamped path distances keep the destination fixed once the front reaches the end.
+  const destination = preset === 'follow' ? followView() : transition;
   if (destination) {
     const ease = 1 - Math.exp(-dt * 4);
     camera.position.lerp(destination.position, ease); controls.target.lerp(destination.target, ease);
     if (preset !== 'follow' && camera.position.distanceTo(destination.position) < 0.001) transition = null;
   }
   controls.update();
+  if (preset === 'follow') {
+    camera.position.y = Math.max(camera.position.y, terrainHeight(camera.position.x, camera.position.z) + 0.35);
+    camera.lookAt(controls.target);
+  }
   for (const { element, point } of labels) {
     const screen = point.clone().project(camera);
     element.hidden = preset === 'lake' || screen.z < -1 || screen.z > 1 || Math.abs(screen.x) > 0.95 || Math.abs(screen.y) > 0.95;

@@ -1,6 +1,7 @@
 // Path and width are in kilometres, in the returned group's local coordinates.
 // Preserve the path's placement and elevations; +y is up. t is elapsed seconds.
-export function build(THREE, pathPoints, width) {
+import { WET_DEPTH } from '../ui/flood.js';
+export function build(THREE, pathPoints, width, groundHeight = null) {
   if (!Array.isArray(pathPoints) || pathPoints.length < 2 || !Number.isFinite(width) || width <= 0) {
     throw new TypeError('Provide at least two path points and a positive finite width in kilometres.');
   }
@@ -27,10 +28,15 @@ export function build(THREE, pathPoints, width) {
     miter.normalize();
     // Cap the join on tight bends to prevent long spikes.
     const extent = Math.min(width, width * 0.5 / Math.max(0.25, Math.abs(miter.dot(after))));
-    for (const side of [-1, 1]) {
-      const p = points[i].clone().addScaledVector(miter, side * extent);
+    const edges = [-1, 1].map(side => points[i].clone().addScaledVector(miter, side * extent));
+    // Keep the entire cross-section above both banks and the terrain at its centre.
+    const y = groundHeight ? Math.max(points[i].y, groundHeight(points[i].x, points[i].z),
+      ...edges.map(p => groundHeight(p.x, p.z))) : points[i].y;
+    for (let side = 0; side < edges.length; side++) {
+      const p = edges[side];
+      p.y = y;
       positions.push(p.x, p.y, p.z);
-      uvs.push((side + 1) / 2, lengths[i] / total);
+      uvs.push(side, lengths[i] / total);
     }
     if (i < points.length - 1) {
       const j = i * 2;
@@ -38,6 +44,7 @@ export function build(THREE, pathPoints, width) {
     }
   }
   const geometry = new THREE.BufferGeometry();
+  const baseHeights = positions.filter((_, i) => i % 3 === 1);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('depth', new THREE.Float32BufferAttribute(new Array(points.length * 2).fill(1), 1));
@@ -48,7 +55,7 @@ export function build(THREE, pathPoints, width) {
     uLength: { value: total }, uWidth: { value: width },
   };
   const material = new THREE.ShaderMaterial({
-    uniforms, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    uniforms, side: THREE.DoubleSide, transparent: true, depthWrite: true,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     vertexShader: `
       varying vec2 vUv;
@@ -72,19 +79,19 @@ export function build(THREE, pathPoints, width) {
                    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y);
       }
       void main() {
-        if (uFront <= 0.0 || vUv.y > uFront || vDepth < 0.1) discard;
+        if (uFront <= 0.0 || vUv.y > uFront || vDepth < ${WET_DEPTH}) discard;
         vec2 p = vec2(vUv.x * uWidth, vUv.y * uLength) / max(uWidth, 0.000001);
         vec2 flow = vec2(p.x * 7.0, p.y * 4.0 - uTime * 0.65);
         float sediment = 0.65 * noise(flow) + 0.35 * noise(flow * 2.7);
-        vec3 water = mix(vec3(0.13, 0.12, 0.105), vec3(0.36, 0.31, 0.24), sediment);
+        vec3 water = mix(vec3(0.55, 0.36, 0.20), vec3(0.78, 0.60, 0.38), sediment);   // light sediment-brown: must stand out against green terrain
         float debris = smoothstep(0.76, 0.88, noise(flow * vec2(4.5, 2.0)));
         water = mix(water, vec3(0.095, 0.085, 0.07), debris * 0.8);
         float ripple = pow(0.5 + 0.5 * sin(p.y * 95.0 - uTime * 3.0 + noise(flow) * 8.0), 12.0);
         water += vec3(0.045, 0.05, 0.05) * ripple;
         float distanceToFront = (uFront - vUv.y) * uLength;
-        float foamBand = 1.0 - smoothstep(0.0, uWidth * 0.24, distanceToFront);
+        float foamBand = 1.0 - smoothstep(0.0, max(0.08, uWidth * 0.5), distanceToFront);
         float foam = foamBand * smoothstep(0.25, 0.72, noise(flow * 5.0) + foamBand * 0.35);
-        water = mix(water, vec3(0.72, 0.71, 0.64), foam * 0.9);
+        water = mix(water, vec3(0.98, 0.96, 0.86), foam);
         float bank = smoothstep(0.0, 0.035, vUv.x) * smoothstep(0.0, 0.035, 1.0 - vUv.x);
         gl_FragColor = vec4(water, bank * (0.88 + foam * 0.1));
         #include <tonemapping_fragment>
@@ -108,7 +115,7 @@ export function build(THREE, pathPoints, width) {
       throw new TypeError('Depths must match the path and use a positive scene scale.');
     }
     for (let i = 0; i < points.length; i++) for (let side = 0; side < 2; side++) {
-      geometry.attributes.position.setY(i * 2 + side, points[i].y + depths[i] * metresToScene);
+      geometry.attributes.position.setY(i * 2 + side, baseHeights[i * 2 + side] + depths[i] * metresToScene);
       geometry.attributes.depth.setX(i * 2 + side, depths[i]);
     }
     geometry.attributes.position.needsUpdate = true;
