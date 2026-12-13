@@ -1,8 +1,6 @@
-# Tsho
+# Pandora
 
 A browser tool that replays real Himalayan outburst floods on satellite terrain and helps engineers plan warnings for the villages downstream.
-
-*Tsho* means "lake" in Tibetan and Sherpa. The repository is still named Pandora.
 
 ![The flood reaching Lachen, South Lhonak 2023](docs/images/watch.jpg)
 

@@ -208,7 +208,7 @@ export function buildSite(dem, overview, pick, progress = () => {}) {
 
 function database() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('tsho-import', 1);
+    const request = indexedDB.open('pandora-import', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('files');
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(new Error('Browser storage is unavailable. Allow local storage and try again.'));

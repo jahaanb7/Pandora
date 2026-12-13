@@ -1,4 +1,4 @@
-// Tsho viewer: a map-tool UI over a 3D replay of a glacier-lake flood. Units: kilometres. x east, z south, y up.
+// Pandora viewer: a map-tool UI over a 3D replay of a glacier-lake flood. Units: kilometres. x east, z south, y up.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { build as buildS1 } from './models/sentinel1.js';
@@ -30,7 +30,7 @@ const [ovH, crH, lakeMask] = await Promise.all([fetchBin(BASE + 'terrain_overvie
 const T_END = Math.ceil(flood.frames.at(-1).t_min);
 
 // ---------- page text ----------
-document.title = `${site.title} · Tsho`;
+document.title = `${site.title} · Pandora`;
 $('#kicker').textContent = site.kicker;
 $('#title').textContent = site.title;
 $('#lede').textContent = site.lede;
@@ -197,7 +197,7 @@ function pathAt(distance, out = new THREE.Vector3()) {
 }
 const places = [...placesData.places].sort((a, b) => a.km - b.km);
 const ICONS = ['dam', 'bridge', 'house', 'people', 'road', 'camp', 'plant', 'field', 'water'];
-const factFor = p => { const f = site.facts?.[p.name]; if (f) return f; return { icon: 'water', num: `${Math.round(p.peak_depth_m)} m`, unit: 'deep water', headline: `${Math.round(p.peak_depth_m)} m of water`, detail: `Modelled channel depth at ${p.name}, ${p.arrival_min == null ? '—' : Math.round(p.arrival_min)} min after the breach.`, tag: 'Model', source: 'Tsho 1-D flood model' }; };
+const factFor = p => { const f = site.facts?.[p.name]; if (f) return f; return { icon: 'water', num: `${Math.round(p.peak_depth_m)} m`, unit: 'deep water', headline: `${Math.round(p.peak_depth_m)} m of water`, detail: `Modelled channel depth at ${p.name}, ${p.arrival_min == null ? '—' : Math.round(p.arrival_min)} min after the breach.`, tag: 'Model', source: 'Pandora 1-D flood model' }; };
 const labels = places.map(place => {
   const point = pathAt(place.km), element = document.createElement('div'); element.className = 'pin';
   element.innerHTML = '<div class="fact" aria-hidden="true"><figure class="fphoto" hidden><img class="fp" alt=""><figcaption></figcaption></figure><div class="frow"><img class="fi" alt="" width="44" height="44"><div><span class="ft"></span><b class="fh"></b><p class="fd"></p><small class="fs"></small></div></div></div><b class="lab"></b><i></i><u></u>'; $('#station-labels').append(element);
@@ -391,10 +391,10 @@ function rerun() {
 for (const el of [volIn, roughIn, cvIn, thIn, wsIn]) el.addEventListener('input', rerun);
 $('#reset').addEventListener('click', () => { clearEnsemble(); cvNow = base.Cv; cvIn.value = base.Cv; thIn.value = base.T_h; wsIn.value = base.wscale; volIn.value = base.V_w_Mm3; roughIn.value = base.n; alertIn.value = 10; evacIn.value = 20; rerun(); plan(); });
 $('#csv').addEventListener('click', () => {
-  const lines = [`# Tsho scenario: ${site.name}; released ${volIn.value} Mm3; Manning n ${roughIn.value}; alert delay ${alertIn.value} min; evacuation ${evacIn.value} min`, '# Modelled by a 1-D diffusive-wave router; width and roughness are assumptions.', 'settlement,km_from_lake,ground_m,arrival_min,peak_channel_depth_m,warning_min,margin_min'];
+  const lines = [`# Pandora scenario: ${site.name}; released ${volIn.value} Mm3; Manning n ${roughIn.value}; alert delay ${alertIn.value} min; evacuation ${evacIn.value} min`, '# Modelled by a 1-D diffusive-wave router; width and roughness are assumptions.', 'settlement,km_from_lake,ground_m,arrival_min,peak_channel_depth_m,warning_min,margin_min'];
   lines.splice(2, 0, `# Sensors (river km): ${sensors.map(s => s.km.toFixed(1)).join(' ') || 'none'}; alarm reaches people ${SIGNAL_MIN} min after a sensor trips`);
   for (const p of places) lines.push([p.name, p.km, p.ground_m, p.arrival_min ?? '', p.peak_depth_m, p.arrival_min == null ? '' : Math.round(warnOf(p)), p.arrival_min == null ? '' : Math.round(warnOf(p) - alertIn.value - evacIn.value)].join(','));
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' })); a.download = `tsho-${SITE}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' })); a.download = `pandora-${SITE}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 $('#vol-out').textContent = `${base.V_w_Mm3} Mm³`; $('#rough-out').textContent = base.n.toFixed(3); $('#cv-out').textContent = `${Math.round(base.Cv * 100)} %`; $('#th-out').textContent = `${Number(base.T_h).toFixed(1)} h`; $('#ws-out').textContent = `×${Number(base.wscale).toFixed(2)}`; scene.add(mastGroup); refreshSensors(); buildMasts(); renderSensors(); plan();
 $('#s-suggest').addEventListener('click', () => { sensors = suggest(flood, places, Number(alertIn.value) + Number(evacIn.value)).map(s => ({ km: s.km, rec: true })); sensorsChanged(); setPreset('sensors'); });
@@ -426,7 +426,7 @@ $('#observed').replaceChildren(...site.observed.map(o => { const li = document.c
 if (site.hindcast) {
   const blind = await getJSON('data/blind_results.json'), s = blind.summary.p_filter, max = Math.max(...blind.results.map(r => r.p_filter));
   $('#warning').hidden = false; $('#record-title').textContent = 'Model vs record';
-  $('#verdict-head').textContent = `${s.false_alarms} false alarms`; $('#verdict-line').textContent = `${blind.results.length} monthly forecasts, run blind on data to 2021. It did not flag the 2023 failure: satellite motion stayed below the 0.3 m noise floor. That gap is why Tsho plans for the flood itself.`;
+  $('#verdict-head').textContent = `${s.false_alarms} false alarms`; $('#verdict-line').textContent = `${blind.results.length} monthly forecasts, run blind on data to 2021. It did not flag the 2023 failure: satellite motion stayed below the 0.3 m noise floor. That gap is why Pandora plans for the flood itself.`;
   $('#months').replaceChildren(...blind.results.map(r => { const c = document.createElement('div'); c.className = 'cell' + (r.hit_window ? ' hit' : ''); c.title = `${r.issue}: ${(r.p_filter * 100).toFixed(1)}%${r.hit_window ? ' (failure window)' : ''}`; const i = document.createElement('i'); i.style.height = `${r.p_filter * 100}%`; if (r.p_filter > 0) c.append(i); return c; }));
 }
 
