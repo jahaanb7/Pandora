@@ -51,6 +51,12 @@ If the data gate (section 8, hour 4) fails, we publish the negative result and s
 Robust per-patch noise sigma (spread of tracked shifts after removing the median shift; includes real glacier motion and terrain effects, so an upper bound): 0.06 to 0.19 px (0.6 to 1.9 m) for baselines of 3 to 20 days, about 1280 patches per pair.
 Reported moraine speed >15 m/yr [SUM, unverified] equals only 0.012 to 0.082 px over those baselines: far below the per-patch noise. Longer baselines help: 3 months is about 0.37 px (SNR about 2.6 per patch), 6 months about 0.74 px (SNR about 5).
 Averaging many patches over the moraine zone should help, but errors are spatially correlated, so do not assume a square-root gain; measure it.
+UPDATE 2026-12-13 (pipeline/05 to 08, real data, blind-safe: classification uses pre-2022 pairs only):
+- Registration works: 168 held-out stable cells, tracked directly against one fixed winter reference, give bias 0.04 / -0.32 m (dx / dy) and robust sigma 0.26 / 0.39 m, worst case 1.6 m, over 104 winter scenes (2019-12 to 2023-04). That is the real optical noise floor: about 0.3-0.4 m, i.e. 0.03-0.04 px.
+- An earlier chained-sum version (pipeline/06) failed its own stable-box test (control drifted 43 m in 5 years); it was replaced by 07 and should not be used.
+- Moving-ground test (pipeline/08): 81 of 2284 cells show the same direction above 10 m/yr in two separate winters, but chance alone predicts about 90 (noise is about 8-10 m/yr per 240 m cell over a 40-75 day baseline). So no part of the moraine is resolved as moving from winter optical pairs of this length.
+- My guessed zone boxes (north glacier, west moraine, south frontal) are not usable: two had too few patches after masking the lake, and the third fits -0.5 m/yr. Do not describe them as surveyed zones.
+- Consequence for the blind test: unless longer baselines or InSAR show a trend, the filter is driven by weather and priors, and "filter is close to prior-only" is the honest outcome. Report it, do not tune it away.
 Conclusion (state it in the demo): optical tracking can resolve seasonal acceleration over baselines of months; it cannot give day- or week-scale warning at 15 m/yr. Lead-time claims must be measured, not assumed.
 Pre-work rule: confirm what the hackathon allows to be downloaded or coded beforehand.
 

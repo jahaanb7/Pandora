@@ -15,6 +15,7 @@ def pairs():
         if a[5:7] not in ("11", "12", "10"): continue
         for b in ds[i + 1:]:
             gap = (np.datetime64(b) - np.datetime64(a)).astype(int)
+            if b > CUTOFF: break                                   # blind protocol: the stable/moving classification may only use pre-cutoff data
             if 40 <= gap <= 75 and b[5:7] in ("12", "01", "02"): out.append((a, b, gap)); break
     return out
 if __name__ == "__main__":
