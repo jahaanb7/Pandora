@@ -1,15 +1,17 @@
-// Headless check of the map tool on both sites: errors, panels, playback, selection, charts, overflow; saves screenshots. Usage: node test/site.mjs <outdir>
+// Headless check of the map tool on all sites: errors, panels, playback, selection, charts, overflow; saves screenshots. Usage: node test/site.mjs <outdir>
 import { createRequire } from 'module'; import { spawn } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
 const require = createRequire('/Users/juhi/.claude/skills/sketch-to-3d/package.json'); const { chromium } = require('playwright');
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const srv = spawn('python3', ['-m', 'http.server', '8089', '--bind', '127.0.0.1'], { cwd: dir, stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 800));
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
 const ok = (n, c) => { console.log(c ? 'PASS' : 'FAIL', n); if (!c) bad++; }; const out = process.argv[2];
-for (const site of ['south-lhonak', 'dig-tsho']) {
+for (const site of ['bhote-koshi', 'dig-tsho', 'south-lhonak']) {
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     const p = await b.newPage({ viewport: { width: w, height: h } }); const errs = []; p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); p.on('pageerror', e => errs.push(String(e)));
-    await p.goto(`http://127.0.0.1:8089/index.html?site=${site}`); await p.waitForFunction('window.__ready===true', null, { timeout: 40000 }); await p.waitForTimeout(2500);
+    await p.goto(`http://127.0.0.1:8089/index.html${site === 'bhote-koshi' ? '' : `?site=${site}`}`); await p.waitForFunction('window.__ready===true', null, { timeout: 40000 }); await p.waitForTimeout(2500);
     const tag = `${site} ${w}`;
+    ok(`${tag}: site order`, (await p.locator('#switch a.chip').allTextContents()).join('|') === '1Bhote Koshi 2026|2Dig Tsho 1985|3South Lhonak 2023');
+    ok(`${tag}: selected site`, await p.locator('#switch [aria-current="true"]').getAttribute('href') === `?site=${site}`);
     ok(`${tag}: no sideways scroll`, await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     ok(`${tag}: title and stats`, (await p.textContent('#title')).length > 3 && await p.locator('#stats div').count() === 3);
     if (w === 1440) await p.screenshot({ path: `${out}/${site}-event.png` });

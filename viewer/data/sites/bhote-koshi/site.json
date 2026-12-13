@@ -1,0 +1,170 @@
+{
+ "id": "bhote-koshi",
+ "name": "Bhote Koshi",
+ "region": "Rasuwa, Nepal",
+ "range": "Central Himalaya",
+ "lake": {
+  "lat": 28.271,
+  "lon": 85.515,
+  "note": "Landslide collapse; USGS catalog M5.2 at 02:52:10 UTC = 08:37 NPT"
+ },
+ "event": {
+  "date": "2026-08-26",
+  "title": "26 August 2026",
+  "summary": "A landslide collapse in Gyirong, Tibet released a flood down the Bhote Koshi into Nepal. It destroyed the Rasuwagadhi border crossing and six hydropower plants.",
+  "sources": [
+   "USGS event catalog",
+   "Kathmandu Post 28 Aug 2026 (via geopera OBSERVATIONS.csv)",
+   "NDRRMA/media",
+   "River centerline and settlement arrival data: (c) 2026 geopera, MIT licence"
+  ]
+ },
+ "scenario": {
+  "V_w_Mm3": 20,
+  "T_h": 0.5,
+  "n": 0.07,
+  "Cv": 0.3,
+  "wscale": 1.0
+ },
+ "observed": [
+  {
+   "label": "Arrival at Rasuwagadhi",
+   "value": "17 min (modelled)",
+   "source": "geopera reconstruction (MIT), modelled",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Arrival at Syabrubesi",
+   "value": "32 min (modelled)",
+   "source": "geopera reconstruction (MIT), modelled",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Arrival at Betrawati",
+   "value": "63 min (modelled)",
+   "source": "geopera reconstruction (MIT), modelled",
+   "tag": "PUBLISHED"
+  },
+  {
+   "label": "Data credit",
+   "value": "(c) 2026 geopera \u00b7 MIT licence",
+   "source": "River centerline and settlement arrival times; licence in sites/bhote-koshi/LICENSE-geopera",
+   "tag": "MIT"
+  }
+ ],
+ "problem": "There were 16 minutes between the collapse and the first villages.",
+ "short": "Bhote Koshi",
+ "kicker": "Rasuwa, Nepal",
+ "title": "Bhote Koshi",
+ "lede": "A landslide-triggered flood ran 108 km down the Bhote Koshi and Trishuli on 26 August 2026.",
+ "story": [
+  "A landslide collapse sent a flood down the Bhote Koshi and Trishuli.",
+  "Reference arrival times and depths come from the geopera reconstruction; this viewer runs its own stylised flood model."
+ ],
+ "stats": [
+  [
+   "dead",
+   "289",
+   "provisional"
+  ],
+  [
+   "hydropower plants",
+   "6",
+   ""
+  ],
+  [
+   "rise in 30 min at Galchhi",
+   "9 m",
+   ""
+  ]
+ ],
+ "facts": {
+  "Rasuwagadhi (border)": {
+   "num": "1",
+   "unit": "border crossing destroyed",
+   "detail": "The surge hit the Nepal\u2013China crossing about 17 minutes after the collapse.",
+   "source": "geopera reconstruction (MIT), modelled",
+   "icon": "bridge",
+   "tag": "Infrastructure",
+   "headline": "1 border crossing destroyed"
+  },
+  "Timure": {
+   "num": "73 m",
+   "unit": "of water, modelled",
+   "detail": "Peak depth in the gorge, three minutes after arrival.",
+   "source": "geopera reconstruction (MIT), modelled",
+   "icon": "water",
+   "tag": "Model",
+   "headline": "73 m of water, modelled"
+  },
+  "Syabrubesi": {
+   "num": "32",
+   "unit": "minutes",
+   "detail": "From collapse to arrival, with no warning issued.",
+   "source": "geopera reconstruction (MIT), modelled",
+   "icon": "people",
+   "tag": "Warning time",
+   "headline": "32 minutes"
+  },
+  "Betrawati": {
+   "num": "6",
+   "unit": "hydropower plants destroyed",
+   "detail": "Rasuwagadhi, Chilime, Trishuli 3A and 3B, Trishuli, Devighat.",
+   "source": "Kathmandu Post 28 Aug 2026 (via geopera OBSERVATIONS.csv); NDRRMA/media",
+   "icon": "plant",
+   "tag": "Infrastructure",
+   "headline": "6 hydropower plants destroyed"
+  },
+  "Galchhi": {
+   "num": "9 m",
+   "unit": "rise in 30 min",
+   "detail": "The river gauge rose 9 metres within half an hour.",
+   "source": "Kathmandu Post 28 Aug 2026 (via geopera OBSERVATIONS.csv); NDRRMA/media",
+   "icon": "water",
+   "tag": "River gauge",
+   "headline": "9 m rise in 30 min"
+  }
+ },
+ "compare": [
+  {
+   "label": "Arrival at Rasuwagadhi",
+   "metric": "arrival_min",
+   "km": 23.9,
+   "observed": 17,
+   "observed_low": 15,
+   "observed_high": 20,
+   "unit": "min",
+   "source": "geopera reconstruction (MIT), modelled",
+   "tag": "PUBLISHED",
+   "modelled": 22.0,
+   "within_20pct_of_range": true
+  },
+  {
+   "label": "Arrival at Syabrubesi",
+   "metric": "arrival_min",
+   "km": 38.9,
+   "observed": 32,
+   "observed_low": 28,
+   "observed_high": 36,
+   "unit": "min",
+   "source": "geopera reconstruction (MIT), modelled",
+   "tag": "PUBLISHED",
+   "modelled": 36.0,
+   "within_20pct_of_range": true
+  },
+  {
+   "label": "Arrival at Betrawati",
+   "metric": "arrival_min",
+   "km": 71.8,
+   "observed": 63,
+   "observed_low": 55,
+   "observed_high": 70,
+   "unit": "min",
+   "source": "geopera reconstruction (MIT), modelled",
+   "tag": "PUBLISHED",
+   "modelled": 74.0,
+   "within_20pct_of_range": true
+  }
+ ],
+ "path_km": 108.0
+}

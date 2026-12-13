@@ -67,11 +67,11 @@
  ],
  "problem": "",
  "short": "Dig Tsho",
- "kicker": "Khumbu, Nepal · 4,364 m",
+ "kicker": "Khumbu, Nepal \u00b7 4,364 m",
  "title": "Dig Tsho",
  "lede": "The lake burst on 4 August 1985. It took out a hydro plant and 14 bridges.",
  "story": [
-  "The lake drained between 5 and 7 million m³ in a few hours. The flood destroyed the Namche small hydro plant about 11 km below, fourteen trekking bridges and around thirty houses.",
+  "The lake drained between 5 and 7 million m\u00b3 in a few hours. The flood destroyed the Namche small hydro plant about 11 km below, fourteen trekking bridges and around thirty houses.",
   "Nobody was warned in time here either. No satellite was watching in 1985, so this site is a test of the flood model alone: given the volume, how well does it reproduce what was recorded?",
   "The published numbers are rough, and so is our model. We show both side by side."
  ],
@@ -80,7 +80,7 @@
   [
    "Water released",
    "5 to 7",
-   "million m³"
+   "million m\u00b3"
   ],
   [
    "Hydro plant lost",
@@ -93,6 +93,62 @@
    "along the valley"
   ]
  ],
+ "facts": {
+  "Thame": {
+   "icon": "plant",
+   "tag": "Infrastructure",
+   "headline": "Hydro plant destroyed",
+   "detail": "It was nearly finished, 11 km below the lake.",
+   "source": "Bajracharya & Mool 2009",
+   "num": "1",
+   "unit": "hydro plant destroyed"
+  },
+  "Namche Bazar": {
+   "icon": "plant",
+   "tag": "Infrastructure",
+   "headline": "$1.5 million plant lost",
+   "detail": "On a market day, more people could have died.",
+   "source": "World Bank / ICIMOD; Nepali Times",
+   "num": "$1.5 M",
+   "unit": "plant lost"
+  },
+  "Jorsale": {
+   "icon": "bridge",
+   "tag": "Infrastructure",
+   "headline": "Bridge fell after the surge",
+   "detail": "It stood until well after the first surge passed.",
+   "source": "Bajracharya & Mool 2009",
+   "num": "30\u201390",
+   "unit": "minutes, then the bridge fell"
+  },
+  "Phakding": {
+   "icon": "house",
+   "tag": "Homes",
+   "headline": "Farm and house washed away",
+   "detail": "A family watched their house and farm wash away below them.",
+   "source": "Nepali Times",
+   "num": "4",
+   "unit": "survived on a ledge"
+  },
+  "Jubing": {
+   "icon": "bridge",
+   "tag": "Reach",
+   "headline": "14 bridges lost",
+   "detail": "Jubing's bridge, 40 km down, washed out.",
+   "source": "World Bank / ICIMOD; Bajracharya & Mool",
+   "num": "90",
+   "unit": "minutes after the first wave"
+  },
+  "Monjo": {
+   "icon": "bridge",
+   "tag": "Impact",
+   "headline": "14 bridges destroyed",
+   "detail": "Lost between Mingbo and Jubing, the reach that runs past Monjo.",
+   "source": "Bajracharya & Mool 2009",
+   "num": "14",
+   "unit": "bridges destroyed"
+  }
+ },
  "compare": [
   {
    "label": "Peak discharge about 7 km below the lake",
@@ -131,61 +187,5 @@
    "within_20pct_of_range": true
   }
  ],
- "path_km": 82.2,
- "facts": {
-  "Thame": {
-   "icon": "plant",
-   "tag": "Infrastructure",
-   "headline": "Hydro plant destroyed",
-   "detail": "It was nearly finished, 11 km below the lake.",
-   "source": "Bajracharya & Mool 2009",
-   "num": "1",
-   "unit": "hydro plant destroyed"
-  },
-  "Namche Bazar": {
-   "icon": "plant",
-   "tag": "Infrastructure",
-   "headline": "$1.5 million plant lost",
-   "detail": "On a market day, more people could have died.",
-   "source": "World Bank / ICIMOD; Nepali Times",
-   "num": "$1.5 M",
-   "unit": "plant lost"
-  },
-  "Jorsale": {
-   "icon": "bridge",
-   "tag": "Infrastructure",
-   "headline": "Bridge fell after the surge",
-   "detail": "It stood until well after the first surge passed.",
-   "source": "Bajracharya & Mool 2009",
-   "num": "30–90",
-   "unit": "minutes, then the bridge fell"
-  },
-  "Phakding": {
-   "icon": "house",
-   "tag": "Homes",
-   "headline": "Farm and house washed away",
-   "detail": "A family watched their house and farm wash away below them.",
-   "source": "Nepali Times",
-   "num": "4",
-   "unit": "survived on a ledge"
-  },
-  "Jubing": {
-   "icon": "bridge",
-   "tag": "Reach",
-   "headline": "14 bridges lost",
-   "detail": "Jubing's bridge, 40 km down, washed out.",
-   "source": "World Bank / ICIMOD; Bajracharya & Mool",
-   "num": "90",
-   "unit": "minutes after the first wave"
-  },
-  "Monjo": {
-   "icon": "bridge",
-   "tag": "Impact",
-   "headline": "14 bridges destroyed",
-   "detail": "Lost between Mingbo and Jubing, the reach that runs past Monjo.",
-   "source": "Bajracharya & Mool 2009",
-   "num": "14",
-   "unit": "bridges destroyed"
-  }
- }
+ "path_km": 82.2
 }

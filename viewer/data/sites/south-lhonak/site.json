@@ -58,11 +58,11 @@
  ],
  "problem": "No warning reached the villages.",
  "short": "South Lhonak",
- "kicker": "Sikkim, India · 5,195 m",
+ "kicker": "Sikkim, India \u00b7 5,195 m",
  "title": "South Lhonak",
  "lede": "The lake burst on 3 October 2023 and destroyed the Teesta III dam.",
  "story": [
-  "A landslide of about 14.7 million m³ fell into the lake and sent a wave over its moraine. About 50 million m³ of water drained in hours.",
+  "A landslide of about 14.7 million m\u00b3 fell into the lake and sent a wave over its moraine. About 50 million m\u00b3 of water drained in hours.",
   "The flood ran roughly 150 km down the Teesta. It took out the Chungthang dam and killed at least 24 people.",
   "Nobody was warned in time. So we asked a narrower question: with only the satellite data that existed before 2022, could a forecaster have seen it coming?"
  ],
@@ -76,7 +76,7 @@
   [
    "Water drained",
    50,
-   "million m³"
+   "million m\u00b3"
   ],
   [
    "Buildings damaged",
@@ -84,33 +84,6 @@
    "Sikkim to Bangladesh"
   ]
  ],
- "compare": [
-  {
-   "label": "Water drained",
-   "metric": "inflow_Mm3",
-   "km": 0,
-   "observed_low": 50,
-   "observed_high": 50,
-   "unit": "million m3",
-   "source": "Sattar et al. 2025 (abstract)",
-   "tag": "PUBLISHED",
-   "modelled": 50.0,
-   "within_20pct_of_range": true
-  },
-  {
-   "label": "Distance to Chungthang",
-   "metric": "km_to_place:Chungthang",
-   "km": 0,
-   "observed_low": 62,
-   "observed_high": 65,
-   "unit": "km",
-   "source": "search summaries (62 to 65 km), not a primary source",
-   "tag": "UNVERIFIED",
-   "modelled": 68.2,
-   "within_20pct_of_range": true
-  }
- ],
- "path_km": 152.2,
  "facts": {
   "Lachen": {
    "icon": "people",
@@ -125,7 +98,7 @@
    "icon": "dam",
    "tag": "Infrastructure",
    "headline": "1,200 MW dam destroyed",
-   "detail": "Teesta III was wrecked. Flow peaked at 5,340 m³/s within 6 minutes.",
+   "detail": "Teesta III was wrecked. Flow peaked at 5,340 m\u00b3/s within 6 minutes.",
    "source": "Sattar et al., Science 2025",
    "num": "1,200 MW",
    "unit": "dam destroyed"
@@ -157,5 +130,32 @@
    "num": "55",
    "unit": "died"
   }
- }
+ },
+ "compare": [
+  {
+   "label": "Water drained",
+   "metric": "inflow_Mm3",
+   "km": 0,
+   "observed_low": 50,
+   "observed_high": 50,
+   "unit": "million m3",
+   "source": "Sattar et al. 2025 (abstract)",
+   "tag": "PUBLISHED",
+   "modelled": 50.0,
+   "within_20pct_of_range": true
+  },
+  {
+   "label": "Distance to Chungthang",
+   "metric": "km_to_place:Chungthang",
+   "km": 0,
+   "observed_low": 62,
+   "observed_high": 65,
+   "unit": "km",
+   "source": "search summaries (62 to 65 km), not a primary source",
+   "tag": "UNVERIFIED",
+   "modelled": 68.2,
+   "within_20pct_of_range": true
+  }
+ ],
+ "path_km": 152.2
 }

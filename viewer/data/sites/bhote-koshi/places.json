@@ -1,0 +1,70 @@
+{
+ "places": [
+  {
+   "name": "Rasuwagadhi (border)",
+   "approx": false,
+   "km": 24.0,
+   "ground_m": 1821,
+   "off_path_km": 0.05,
+   "cell": 120,
+   "arrival_min": 22.0,
+   "peak_depth_m": 18.2,
+   "x_km": 134.9985512098642,
+   "z_km": 80.3459073110087,
+   "source": "geopera settlement_arrival_times.geojson (MIT)"
+  },
+  {
+   "name": "Timure",
+   "approx": false,
+   "km": 26.0,
+   "ground_m": 1735,
+   "off_path_km": 0.06,
+   "cell": 130,
+   "arrival_min": 22.0,
+   "peak_depth_m": 21.0,
+   "x_km": 134.50977442153365,
+   "z_km": 82.0669327610506,
+   "source": "geopera settlement_arrival_times.geojson (MIT)"
+  },
+  {
+   "name": "Syabrubesi",
+   "approx": false,
+   "km": 39.0,
+   "ground_m": 1424,
+   "off_path_km": 0.0,
+   "cell": 195,
+   "arrival_min": 36.0,
+   "peak_depth_m": 18.9,
+   "x_km": 131.55695838822209,
+   "z_km": 92.9760785014088,
+   "source": "geopera settlement_arrival_times.geojson (MIT)"
+  },
+  {
+   "name": "Betrawati",
+   "approx": false,
+   "km": 72.0,
+   "ground_m": 591,
+   "off_path_km": 0.05,
+   "cell": 360,
+   "arrival_min": 76.0,
+   "peak_depth_m": 13.8,
+   "x_km": 115.58281165267638,
+   "z_km": 114.76010476586973,
+   "source": "geopera settlement_arrival_times.geojson (MIT)"
+  },
+  {
+   "name": "Galchhi",
+   "approx": false,
+   "km": 108.0,
+   "ground_m": 405,
+   "off_path_km": 0.14,
+   "cell": 540,
+   "arrival_min": 176.0,
+   "peak_depth_m": 11.6,
+   "x_km": 97.81954333802487,
+   "z_km": 133.22993579881538,
+   "source": "geopera settlement_arrival_times.geojson (MIT)"
+  }
+ ],
+ "note": "Modelled channel depth at the river path, not a map of flooded ground."
+}
