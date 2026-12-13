@@ -115,12 +115,17 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
       varying vec3 vWorldNormal;
       void main() {
         float distanceToFront = (uDisplayFront - vUv.y) * uLength;
-        float thick = mix(vThick, max(vThick, vDepth), 1.0 - smoothstep(0.12, 0.16, abs(vAcross)));
+        // Static two-octave noise wanders the waterline so shores are irregular, not a ruled band.
+        float shoreN = texture2D(uFoamMap, vWorldPosition.xz * 5.0).r * 0.6 + texture2D(uFoamMap, vWorldPosition.xz * 15.0 + 0.37).r * 0.4 - 0.5;
+        float wobble = shoreN * 7.0;
+        float depthW = max(vDepth + wobble, 0.0);
+        float thick = max(mix(vThick, max(vThick, vDepth), 1.0 - smoothstep(0.12, 0.16, abs(vAcross))) + wobble, 0.0);
         float edge = clamp(thick / 36.0, 0.0, 0.5);   // 0 at the waterline, 0.5 where water is 18 m+ deep
         float centre = smoothstep(0.0, 0.38, edge);
         float deep = smoothstep(0.0, 14.0, thick);
         // Both layers advect downstream; oblique cross-currents break up repetition.
         vec2 flow = vec2(vUv.x * uWidth, vUv.y * uLength);
+        flow.x += 0.022 * sin(flow.y * 8.0 + shoreN * 5.0) + 0.012 * sin(flow.y * 21.0 + 1.7);   // current lines snake instead of running straight
         vec2 a = flow * vec2(29.0, 21.0) - uTime * vec2(0.045, 0.48);
         vec2 b = flow * vec2(67.0, 49.0) - uTime * vec2(-0.11, 0.83);
         vec2 r1 = texture2D(uNormalMap, a).xy * 2.0 - 1.0;
@@ -128,11 +133,11 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         float foamTex = texture2D(uFoamMap, a * 0.67 + r2 * 0.19).r;
         float sediment = texture2D(uFoamMap,
           flow * vec2(18.0, 7.0) - uTime * vec2(-0.025, 0.16) + r1 * 0.24).r;
-        vec3 water = mix(vec3(0.16, 0.29, 0.36), vec3(0.03, 0.11, 0.19), deep);   // glacial silt: grey-blue in the shallows, deep blue in the channel
+        vec3 water = mix(vec3(0.07, 0.30, 0.52), vec3(0.015, 0.14, 0.34), deep);   // glacial silt: grey-blue in the shallows, deep blue in the channel
         float streak = texture2D(uFoamMap, flow * vec2(5.0, 0.9) - uTime * vec2(0.0, 0.9)).r;   // long flow lines along the current
         water *= 0.82 + streak * 0.32;
-        water = mix(water, vec3(0.30, 0.38, 0.40), smoothstep(0.3, 0.9, sediment) * 0.25);
-        water *= 0.75;
+        water = mix(water, vec3(0.12, 0.34, 0.50), smoothstep(0.3, 0.9, sediment) * 0.22);
+        water *= 0.82;
         float surge = 1.0 - smoothstep(0.0, max(0.08, uWidth * 0.6), distanceToFront);
         float bankFoam = 1.0 - smoothstep(0.015, 0.19, edge);
         float churn = clamp(surge * 0.9 + bankFoam * 0.55 + deep * 0.06, 0.0, 1.0);
@@ -155,7 +160,7 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         water *= 0.70 + diffuse * 0.40;
         water += vec3(1.0, 0.95, 0.82) * specular * (1.0 - foam) * 0.85;
         vec3 refl = reflect(-view, normal);
-        vec3 sky = mix(vec3(0.36, 0.40, 0.44), vec3(0.20, 0.27, 0.36), clamp(refl.y, 0.0, 1.0));   // cheap sky: pale horizon, bluer overhead
+        vec3 sky = mix(vec3(0.30, 0.42, 0.56), vec3(0.14, 0.27, 0.46), clamp(refl.y, 0.0, 1.0));   // cheap sky: pale horizon, bluer overhead
         float schlick = 0.03 + 0.97 * fresnel;
         water = mix(water, sky, schlick * 0.22 * (1.0 - foam));
         float caps = smoothstep(0.55, 0.85, r2.y * 0.5 + 0.5) * smoothstep(0.3, 1.0, deep) * 0.28;   // breaking standing waves
@@ -163,8 +168,8 @@ export function build(THREE, pathPoints, width, groundHeight = null) {
         water *= mix(0.72, 1.0, smoothstep(0.0, 0.22, edge));   // wet, darker banks
         float bank = smoothstep(0.0, 0.06, edge);   // soft 2 m shoreline fade
         float frontFade = smoothstep(0.0, 0.035 + sediment * 0.025, distanceToFront);
-        float wet = smoothstep(${WET_DEPTH}, ${WET_DEPTH + 0.5}, vDepth);
-        float opticalDepth = max(0.0, vDepth) * centre;
+        float wet = smoothstep(${WET_DEPTH}, ${WET_DEPTH + 0.5}, depthW);
+        float opticalDepth = depthW * centre;
         float opacity = (1.0 - exp(-opticalDepth * 1.8)) * 0.96;
         float alpha = bank * frontFade * wet * max(opacity, foam * 0.8);
         if (alpha < 0.002) discard;

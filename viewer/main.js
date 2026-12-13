@@ -156,9 +156,9 @@ const overview = buildMesh(ovH, O.rows, O.cols, O.dx_m, O.dy_m, 0, 0, skip), cro
       float g2 = 1.0 - abs(rockNoise(wp * 9.0 + 7.3) * 2.0 - 1.0); g2 *= g2;
       vec2 rockUV = wp * vec2(24.0, 48.0) + vTerrainWorld.y * 9.0;
       float rock = rockNoise(rockUV) + 0.5 * rockNoise(rockUV * 2.03) + 0.25 * rockNoise(rockUV * 4.11);
-      float field = g1 * 0.030 * (1.0 - smoothstep(25.0, 70.0, dist))
-                  + g2 * 0.010 * (1.0 - smoothstep(10.0, 35.0, dist))
-                  + rock * 0.0014 * (1.0 - smoothstep(2.0, 14.0, dist));
+      float field = g1 * 0.042 * (1.0 - smoothstep(25.0, 70.0, dist))
+                  + g2 * 0.016 * (1.0 - smoothstep(10.0, 38.0, dist))
+                  + rock * 0.0024 * (1.0 - smoothstep(2.0, 16.0, dist));
       field *= 0.35 + 0.65 * steepness;
       vec3 dpdx = dFdx(-vViewPosition), dpdy = dFdy(-vViewPosition);
       vec3 rx = cross(dpdy, normal), ry = cross(normal, dpdx);
@@ -166,14 +166,14 @@ const overview = buildMesh(ovH, O.rows, O.cols, O.dx_m, O.dy_m, 0, 0, skip), cro
       vec3 grad = (dFdx(field) * rx + dFdy(field) * ry) / max(abs(det), 1e-8) * sign(det);
       normal = normalize(normal - grad);
       // cavity darkening in gullies, slight lift on ribs
-      diffuseColor.rgb *= 0.86 + 0.26 * (g1 * 0.6 + g2 * 0.4);
+      diffuseColor.rgb *= 0.80 + 0.36 * (g1 * 0.6 + g2 * 0.4);
     `);
   }; });
 scene.add(lodGrid(overview, O.rows, O.cols, O.dx_m / 1000), lodGrid(crop, C.rows, C.cols, C.dx_m / 1000));
 { const endKm = Math.min(flood.path.d_km.at(-1), Math.max(...placesData.places.map(p => p.km)) + 6);
   const built = buildCorridor({ pathX: flood.path.x_km, pathZ: flood.path.z_km, pathD: flood.path.d_km, endKm, smoothHeight, Y, VE, material: crop.material,
     colorFor: (x, y, z, ny, t) => { const elev = y * 1000 / VE + LZ, n = 0.5 + (vn(x * 9, z * 9) - 0.5) * (1 - THREE.MathUtils.smoothstep(t, 0.9, 1.4)); const c = palette(elev, ny, n); if (t < 0.12) c.lerp(PAL.scree, 0.35 * (1 - t / 0.12)); return c; } });
-  corridor = built; scene.add(built.mesh); prepareTerrainRaycast(built.mesh); scene.add(lodStrip(built.mesh, 71)); window.__corridorTris = built.triangles; }
+  corridor = built; scene.add(built.mesh); prepareTerrainRaycast(built.mesh); scene.add(lodStrip(built.mesh, 91, { farKm: 10 })); window.__corridorTris = built.triangles; }
 function vn(x, y) { const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }; const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); const a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }
 { const p = [], ix = [], y = Y(LZ) + 0.004;
   for (let r = 0; r < C.rows - 1; r++) for (let q = 0; q < C.cols - 1; q++) if (lakeMask[r * C.cols + q] && lakeMask[r * C.cols + q + 1] && lakeMask[(r + 1) * C.cols + q] && lakeMask[(r + 1) * C.cols + q + 1]) {
@@ -704,8 +704,19 @@ function setupIntro() {   // shown on a bare URL; a ?site= or ?intro=0 link goes
     if (tabName) openTab(tabName);
   };
   el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => leave(b.dataset.go)));
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) leave(''); }, { capture: true });
-  $('.in-go').focus({ preventScroll: true });
+  // One wheel gesture or key press moves exactly one section, so the page cannot be dragged halfway or skipped through.
+  const secs = [...el.querySelectorAll('.in-s')]; let at = 0, busy = false;
+  const page = dir => {
+    if (busy) return; const next = Math.max(0, Math.min(secs.length - 1, at + dir)); if (next === at) return;
+    at = next; busy = true; scroller.scrollTo({ top: secs[at].offsetTop, behavior: 'smooth' }); setTimeout(() => { busy = false; }, 850);
+  };
+  scroller.addEventListener('wheel', e => { if (matchMedia('(max-width:900px),(max-height:620px)').matches) return; e.preventDefault(); if (Math.abs(e.deltaY) > 4) page(Math.sign(e.deltaY)); }, { passive: false });
+  addEventListener('keydown', e => {
+    if (el.hidden || el.classList.contains('gone')) return;
+    const k = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 }[e.key]; if (k && e.target.tagName !== 'BUTTON') { e.preventDefault(); page(k); }
+    else if (e.key === 'Home') { at = 0; scroller.scrollTo({ top: 0, behavior: 'smooth' }); } else if (e.key === 'End') { at = secs.length - 1; scroller.scrollTo({ top: secs[at].offsetTop, behavior: 'smooth' }); }
+  });
+  scroller.addEventListener('scrollend', () => { const i = secs.findIndex(s => Math.abs(s.offsetTop - scroller.scrollTop) < 8); if (i >= 0) at = i; });
 }
 
 // ---------- loop ----------

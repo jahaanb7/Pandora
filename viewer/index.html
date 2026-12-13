@@ -115,10 +115,37 @@
           <li><b>9 m</b><span>was how far the river at Galchhi rose in 30 minutes in 2026.</span></li>
           <li><b>0</b><span>warnings reached the villages in 2023. Rasuwa officials had no advance indication in 2026.</span></li>
         </ul>
-        <button class="btn primary in-go" data-go="" type="button">Open the simulator</button>
+        <button class="in-link in-go" data-go="" type="button"><span>Enter the simulator</span><svg viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h45M40 1l6 5-6 5"/></svg></button>
         <p class="in-credit">Photo: Vijayakumar Blathur, CC BY-SA</p>
       </div>
       <p class="in-hint" aria-hidden="true">Scroll</p>
+    </section>
+    <section class="in-s in-gallery">
+      <div class="in-wrap">
+        <h2>What the 2023 flood left behind</h2>
+        <div class="in-photos">
+          <figure><img src="assets/photos/flood-14.jpg" alt="Landslide scar and road above the Teesta river after the 2023 flood" loading="lazy"><figcaption>Landslide scar above the Teesta. Vijayakumar Blathur, CC BY-SA 4.0</figcaption></figure>
+          <figure><img src="assets/photos/teesta-shore-2023.jpg" alt="Wide silt-covered bank of the Teesta after the October 2023 flood" loading="lazy"><figcaption>The Teesta bank covered in silt. Manni kharpate, CC BY-SA 4.0</figcaption></figure>
+          <figure><img src="assets/photos/chungthang.jpg" alt="Chungthang town beside the Teesta river" loading="lazy"><figcaption>Chungthang, where the Teesta III dam was destroyed. Pratap Chakma, CC BY-SA 4.0</figcaption></figure>
+        </div>
+      </div>
+    </section>
+    <section class="in-s in-sat">
+      <img class="in-bg" src="assets/photos/s2-pair.jpg" alt="Two Sentinel-2 images of South Lhonak Lake, December 2017 and October 2019" loading="lazy">
+      <div class="in-wrap"><h2>The same lake from space</h2><p>Sentinel-2 images of South Lhonak Lake, December 2017 and October 2019. Contains modified Copernicus Sentinel data.</p></div>
+    </section>
+    <section class="in-s in-why">
+      <div class="in-wrap in-row">
+        <div class="in-text">
+          <h2>Why the villages were not warned</h2>
+          <p>In 2023 no warning reached the villages below South Lhonak Lake. In 2026 officials in Rasuwa said they had no advance indication of the Bhote Koshi flood. Once a flood starts, a model can follow it down the valley. What was missing was a way to plan for it.</p>
+        </div>
+        <ol class="in-questions">
+          <li>When does the water reach each village?</li>
+          <li>Where should river sensors go to catch it first?</li>
+          <li>Is there enough time to reach high ground?</li>
+        </ol>
+      </div>
     </section>
     <section class="in-s in-step">
       <div class="in-wrap in-row">
@@ -127,7 +154,7 @@
           <p class="in-lead">Replay the flood on real terrain and change the inputs.</p>
           <p>A 1-D flood model runs down the real river path 30 times, each with a different volume and roughness. The run closest to the record is kept. Change the volume, debris load or breach time and every village's arrival time updates.</p>
           <p class="in-bring">Each village gets an arrival time and a depth, scored against recorded flows.</p>
-          <button class="btn primary" data-go="scenarios" type="button">Open Simulate</button>
+          <button class="in-link" data-go="scenarios" type="button"><span>Open Simulate</span><svg viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h45M40 1l6 5-6 5"/></svg></button>
         </div>
         <figure class="in-fig"><img src="assets/intro/simulate.jpg" alt="Thirty simulated flood paths seen from above, with the best fit highlighted" loading="lazy"></figure>
       </div>
@@ -139,7 +166,7 @@
           <p class="in-lead">Place water-level stations on the river and see who gets warned, and when.</p>
           <p>Warning time starts when the alarm sounds, and the alarm needs two sensors upstream to agree, so one faulty gauge cannot set it off. "Suggest best spots" picks the best pair and adds a backup, so losing any one still leaves two.</p>
           <p class="in-bring">The result is the warning time each village gets from any sensor layout.</p>
-          <button class="btn primary" data-go="sensors" type="button">Open the sensor planner</button>
+          <button class="in-link" data-go="sensors" type="button"><span>Open the sensor planner</span><svg viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h45M40 1l6 5-6 5"/></svg></button>
         </div>
         <figure class="in-fig"><img src="assets/intro/sensors.jpg" alt="A river sensor station on the South Lhonak valley floor with recommended-station pins" loading="lazy"></figure>
       </div>
@@ -151,7 +178,7 @@
           <p class="in-lead">Turn warning time into minutes to spare for each village.</p>
           <p>Set the alert delay and the time people need to reach high ground. The table exports as CSV for a report.</p>
           <p class="in-bring">Every village gets one number: minutes to spare, or minutes short.</p>
-          <button class="btn primary" data-go="villages" type="button">Open the evacuation plan</button>
+          <button class="in-link" data-go="villages" type="button"><span>Open the evacuation plan</span><svg viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h45M40 1l6 5-6 5"/></svg></button>
         </div>
         <figure class="in-fig"><img src="assets/intro/plan.jpg" alt="Results panel with a warning-time dial for each of five villages" loading="lazy"></figure>
       </div>
@@ -160,11 +187,10 @@
       <div class="in-wrap in-center">
         <h2>Three floods are ready to replay.</h2>
         <p>Bhote Koshi 2026, South Lhonak 2023 and Dig Tsho 1985, each on 30 m terrain.</p>
-        <button class="btn primary in-go" data-go="" type="button">Open the simulator</button>
+        <button class="in-link in-go" data-go="" type="button"><span>Enter the simulator</span><svg viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h45M40 1l6 5-6 5"/></svg></button>
       </div>
     </section>
   </div>
-  <button class="in-skip btn" data-go="" type="button">Skip intro</button>
 </div>
 <script src="vendor/motion/motion.js"></script>
 <script type="module" src="main.js"></script></body></html>

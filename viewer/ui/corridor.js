@@ -16,7 +16,7 @@ function ridged(x, z) {   // 0..~1, sharp crests: rock ribs and gullies
   return s;
 }
 
-export function buildCorridor({ pathX, pathZ, pathD, endKm, smoothHeight, Y, VE, material, colorFor, halfW = 1.4, ds = 0.025, across = 71 }) {
+export function buildCorridor({ pathX, pathZ, pathD, endKm, smoothHeight, Y, VE, material, colorFor, halfW = 1.4, ds = 0.02, across = 91 }) {
   // Resample the centreline at ds km, then smooth the tangent so the strip does not fold at tight bends.
   const cx = [], cz = [];
   for (let d = 0, j = 0; d <= endKm; d += ds) {
@@ -24,19 +24,19 @@ export function buildCorridor({ pathX, pathZ, pathD, endKm, smoothHeight, Y, VE,
     const u = Math.min(1, Math.max(0, (d - pathD[j]) / Math.max(1e-6, pathD[j + 1] - pathD[j])));
     cx.push(pathX[j] + (pathX[j + 1] - pathX[j]) * u); cz.push(pathZ[j] + (pathZ[j + 1] - pathZ[j]) * u);
   }
-  const N = cx.length, tx = new Float32Array(N), tz = new Float32Array(N), W = 24;
+  const N = cx.length, tx = new Float32Array(N), tz = new Float32Array(N), W = Math.round(0.6 / ds);
   for (let i = 0; i < N; i++) {
     const a = Math.max(0, i - W), b = Math.min(N - 1, i + W), dx = cx[b] - cx[a], dz = cz[b] - cz[a], l = Math.hypot(dx, dz) || 1;
     tx[i] = dx / l; tz[i] = dz / l;
   }
   const H = new Float32Array(N * across), pos = new Float32Array(N * across * 3), col = new Float32Array(N * across * 3);
-  const amp = 26 * VE / 1000;   // up to ~26 m of synthetic relief on steep slopes
+  const amp = 34 * VE / 1000;   // up to ~34 m of synthetic relief on steep slopes, two octaves
   for (let i = 0; i < N; i++) for (let k = 0; k < across; k++) {
     const t = (k / (across - 1) * 2 - 1) * halfW, x = cx[i] - tz[i] * t, z = cz[i] + tx[i] * t, at = Math.abs(t);
     const base = smoothHeight(x, z), e = 0.03;
     const slope = Math.hypot(smoothHeight(x + e, z) - smoothHeight(x - e, z), smoothHeight(x, z + e) - smoothHeight(x, z - e)) / (2 * e);
     const mask = THREE.MathUtils.smoothstep(at, 0.16, 0.42) * (1 - THREE.MathUtils.smoothstep(at, halfW * 0.72, halfW));
-    const h = base + (ridged(x * 7, z * 7) - 0.45) * amp * Math.min(1, slope * 1.6) * mask;
+    const h = base + ((ridged(x * 7, z * 7) - 0.45) + 0.5 * (ridged(x * 19 + 3.1, z * 19 - 1.7) - 0.45)) * amp * Math.min(1, slope * 1.6) * mask;
     const n = i * across + k; H[n] = h; pos[n * 3] = x; pos[n * 3 + 1] = h; pos[n * 3 + 2] = z;
   }
   const idx = new Uint32Array((N - 1) * (across - 1) * 6); let w = 0;
