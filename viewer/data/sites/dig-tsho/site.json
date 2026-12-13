@@ -65,6 +65,33 @@
    "tag": "PUBLISHED"
   }
  ],
+ "short": "Dig Tsho",
+ "kicker": "Khumbu, Nepal \u00b7 4,364 m",
+ "title": "Dig Tsho",
+ "lede": "On the afternoon of 4 August 1985 an ice avalanche dropped into a lake above Thame and a wave went over its moraine dam.",
+ "story": [
+  "The lake drained between 5 and 7 million m\u00b3 in a few hours. The flood destroyed the Namche small hydro plant about 11 km below, fourteen trekking bridges and around thirty houses.",
+  "Nobody was warned in time here either. No satellite was watching in 1985, so this site is a test of the flood model alone: given the volume, how well does it reproduce what was recorded?",
+  "The published numbers are rough, and so is our model. We show both side by side."
+ ],
+ "hindcast": false,
+ "stats": [
+  [
+   "Water released",
+   "5 to 7",
+   "million m\u00b3"
+  ],
+  [
+   "Hydro plant lost",
+   "11",
+   "km below the lake"
+  ],
+  [
+   "Bridges destroyed",
+   14,
+   "along the valley"
+  ]
+ ],
  "compare": [
   {
    "label": "Peak discharge about 7 km below the lake",

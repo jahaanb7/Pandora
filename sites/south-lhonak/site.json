@@ -121,5 +121,32 @@
       "source": "search summaries (62 to 65 km), not a primary source",
       "tag": "UNVERIFIED"
     }
+  ],
+  "short": "South Lhonak",
+  "kicker": "Sikkim, India \u00b7 5,195 m",
+  "title": "South Lhonak",
+  "lede": "On the night of 3 October 2023 a wall of moraine gave way and a glacier lake emptied into the Teesta valley.",
+  "story": [
+    "A landslide of about 14.7 million m\u00b3 fell into the lake and sent a wave over its moraine. About 50 million m\u00b3 of water drained in hours.",
+    "The flood ran roughly 150 km down the Teesta. It took out the Chungthang dam and killed at least 24 people.",
+    "Nobody was warned in time. So we asked a narrower question: with only the satellite data that existed before 2022, could a forecaster have seen it coming?"
+  ],
+  "hindcast": true,
+  "stats": [
+    [
+      "Water drained",
+      50,
+      "million m\u00b3"
+    ],
+    [
+      "Landslide into lake",
+      14.7,
+      "million m\u00b3"
+    ],
+    [
+      "Deaths recorded",
+      24,
+      "at least"
+    ]
   ]
 }
