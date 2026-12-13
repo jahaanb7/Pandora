@@ -1,0 +1,46 @@
+graph LR
+  subgraph IN["1. Real data in"]
+    GM["Slow zones: Sentinel-1 InSAR via HyP3 or LiCSAR"]
+    S2["Fast moraine: Sentinel-2 and Landsat offset tracking, primary"]
+    ER["ERA5-Land temperature and rain"]
+    DEM["Copernicus DEM 30 m"]
+    ICE["Ice thickness, feeding glacier only; buried ice is a free parameter"]
+    GA["Public gauges, only if obtainable"]
+  end
+  subgraph MODEL["2. World model"]
+    WM["Valley physics: melt, lake volume, moraine strength, calving term"]
+    ENS["Ensemble of 300 possible valleys, uncertain parameters"]
+  end
+  subgraph ASSIM["3. Assimilation"]
+    OP["Observation operator: line of sight and shadow mask, model to predicted reading"]
+    PF["Tempered Student-t particle filter, effective sample size tracked"]
+  end
+  FC["4. Forecast: P of failure in 7, 14, 30 days, size, location"]
+  CAS["5. Cascade: wave, dam overtopping, flood route, arrival times"]
+  subgraph VAL["6. Proof"]
+    HC["Blind hindcast: South Lhonak 2023, frozen at 31 Dec 2021"]
+    BL["Baselines: prior only, inverse-velocity, threshold"]
+    FA["False alarms: about 80 monthly windows before failure"]
+    CK["Flood order of magnitude vs published, Imja static panel"]
+  end
+  OUT["7. Triage board: which lakes, how likely, how bad, which need a ground sensor"]
+  ER -->|"forcing"| WM
+  DEM --> WM
+  ICE --> WM
+  WM --> ENS
+  ENS --> OP
+  GM --> PF
+  S2 --> PF
+  GA --> PF
+  OP --> PF
+  PF -->|"surviving members"| FC
+  FC --> CAS
+  FC --> HC
+  FC --> FA
+  FC --> BL
+  CAS --> CK
+  HC --> OUT
+  BL --> OUT
+  FA --> OUT
+  CK --> OUT
+  CAS --> OUT
