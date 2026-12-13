@@ -20,17 +20,23 @@ export function tripTime(flood, km) {
   return null;
 }
 
-// Minutes of warning a place gets from the earliest upstream sensor; 0 with none; null if the flood never arrives.
-export function warning(place, sensors) {
+// The alarm is confirmed only when AGREE sensors upstream of a place have tripped, so one faulty or knocked-over
+// gauge cannot sound it. Minutes of warning = arrival - (AGREE-th earliest upstream trip + signal delay);
+// 0 if fewer than AGREE sensors sit upstream; null if the flood never arrives.
+export const AGREE = 2;
+export function warning(place, sensors, agree = AGREE) {
   if (place.arrival_min == null) return null;
-  let alarm = null;
-  for (const s of sensors) if (s.trip != null && s.km < place.km) { const t = s.trip + SIGNAL_MIN; if (alarm == null || t < alarm) alarm = t; }
-  return alarm == null ? 0 : Math.max(0, place.arrival_min - alarm);
+  const trips = [];
+  for (const s of sensors) if (s.trip != null && s.km < place.km) trips.push(s.trip);
+  if (trips.length < agree) return 0;
+  trips.sort((a, b) => a - b);
+  return Math.max(0, place.arrival_min - (trips[agree - 1] + SIGNAL_MIN));
 }
 
-// Greedy placement: add up to `max` sensors, each time the river km that gives the most villages enough warning
-// (warning >= need), ties broken by total spare minutes. Candidates every `step` km from the source to the last village.
-export function suggest(flood, places, need, max = 3, step = 0.5) {
+// Placement: the best pair first (every pair of candidate spots at least `gap` km apart, scored by how many villages
+// get enough warning, ties by total spare minutes), then greedily a third as a backup if it changes the result
+// or, when it does not, one placed just downstream of the pair so a single lost station still leaves two working.
+export function suggest(flood, places, need, max = 3, step = 0.5, gap = 1) {
   const lastKm = Math.max(...places.map(p => p.km)), cands = [];
   for (let km = step; km < lastKm; km += step) cands.push({ km: Math.round(km * 10) / 10, trip: tripTime(flood, km) });
   const score = set => {
@@ -38,12 +44,20 @@ export function suggest(flood, places, need, max = 3, step = 0.5) {
     for (const p of places) { const w = warning(p, set); if (w == null) continue; if (w >= need) ok++; spare += Math.max(0, w - need); }
     return ok * 1e6 + spare;
   };
-  const chosen = [];
-  for (let r = 0; r < max; r++) {
-    let best = null, bestScore = score(chosen);
-    for (const c of cands) { if (chosen.some(s => Math.abs(s.km - c.km) < 1)) continue; const sc = score([...chosen, c]); if (sc > bestScore + 1e-6) { bestScore = sc; best = c; } }
-    if (!best) break;
-    chosen.push(best);
+  let best = null, bestScore = -1;
+  for (let i = 0; i < cands.length; i++) for (let j = i + 1; j < cands.length; j++) {
+    if (cands[j].km - cands[i].km < gap) continue;
+    const sc = score([cands[i], cands[j]]); if (sc > bestScore + 1e-6) { bestScore = sc; best = [cands[i], cands[j]]; }
+  }
+  if (!best) return [];
+  const chosen = [...best];
+  if (max > 2) {
+    let third = null, thirdScore = -1;
+    for (const c of cands) { if (chosen.some(s => Math.abs(s.km - c.km) < gap)) continue;
+      // with three stations, score the worst case of losing any one of them
+      const set = [...chosen, c], worst = Math.min(...set.map((_, k) => score(set.filter((__, m) => m !== k))));
+      if (worst > thirdScore + 1e-6) { thirdScore = worst; third = c; } }
+    if (third) chosen.push(third);
   }
   return chosen.sort((a, b) => a.km - b.km);
 }

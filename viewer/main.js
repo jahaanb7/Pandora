@@ -10,7 +10,7 @@ import { prepareTerrainRaycast } from './ui/terrain-raycast.js';
 import { buildCorridor } from './ui/corridor.js';
 import { annotations } from './ui/annotations.js';
 import { lodGrid, lodStrip } from './ui/terrain-lod.js';
-import { tripTime, warning, suggest, SIGNAL_MIN } from './ui/sensors.js';
+import { tripTime, warning, suggest, SIGNAL_MIN, AGREE } from './ui/sensors.js';
 import { wetPoints, visibleWetFraction } from './ui/camera-rig.js';
 import { countUp } from './ui/countup.js';
 import { buildVillages, buildRoute } from './ui/villages3d.js';
@@ -318,7 +318,7 @@ const rows = places.map(p => { const li = document.createElement('li'), l = labe
   li.addEventListener('click', () => selectPlace(p)); list.append(li); return { p, li, num: li.children[1], el: li.querySelector('.margin') }; });
 const alertIn = $('#alert'), evacIn = $('#evac');
 // ---------- sensors: warning time starts when a river sensor trips ----------
-let sensors = [{ km: 1 }], placing = false;
+let sensors = [{ km: 1 }, { km: 2.5 }], placing = false;
 const sensPin = annotations();
 const warnOf = p => warning(p, sensors);
 function refreshSensors() { for (const s of sensors) s.trip = tripTime(flood, s.km); }
@@ -359,11 +359,11 @@ function tickMasts(t) {
 }
 function renderSensors() {
   sensors.sort((a, b) => a.km - b.km);
-  $('#s-list').replaceChildren(...sensors.map((s, i) => { const li = document.createElement('li'); li.append(`km ${s.km.toFixed(1)} · trips at ${s.trip == null ? '—' : Math.round(s.trip)} min`); const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', `Remove sensor at km ${s.km.toFixed(1)}`); x.textContent = '×'; x.addEventListener('click', () => { sensors.splice(i, 1); sensorsChanged(); }); li.append(x); return li; }));
+  $('#s-list').replaceChildren(...sensors.map((s, i) => { const li = document.createElement('li'); li.append(`km ${s.km.toFixed(1)} · ${s.trip == null ? '—' : Math.round(s.trip)} min`); const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', `Remove sensor at km ${s.km.toFixed(1)}`); x.textContent = '×'; x.addEventListener('click', () => { sensors.splice(i, 1); sensorsChanged(); }); li.append(x); return li; }));
   const need = Number(alertIn.value) + Number(evacIn.value);
   $('#s-rows').replaceChildren(...places.map(p => { const w = warnOf(p), r = document.createElement('div'); r.className = 's-row'; const b = document.createElement('b'); b.textContent = p.name;
     const ws = document.createElement('span'), ms = document.createElement('span'); ws.className = 'w' + (w ? '' : ' none'); ms.className = 'm' + (w != null && w >= need ? ' ok' : '');
-    ws.textContent = w == null ? 'not reached' : w ? `+${Math.round(w)} min` : 'none'; ms.textContent = w == null ? '' : w >= need ? 'enough' : `needs ${need}`; r.append(b, ws, ms); return r; }));
+    const up = sensors.filter(s => s.km < p.km).length; ws.textContent = w == null ? 'not reached' : w ? `+${Math.round(w)} min` : 'none'; ms.textContent = w == null ? '' : up < AGREE ? `needs ${AGREE} sensors` : w >= need ? 'enough' : `needs ${need}`; r.append(b, ws, ms); return r; }));
 }
 function sensorsChanged() { refreshSensors(); buildMasts(); renderSensors(); plan(); if (tab === 'numbers') drawCharts(); }
 function plan() {
@@ -394,7 +394,7 @@ for (const el of [volIn, roughIn, cvIn, thIn, wsIn]) el.addEventListener('input'
 $('#reset').addEventListener('click', () => { clearEnsemble(); cvNow = base.Cv; cvIn.value = base.Cv; thIn.value = base.T_h; wsIn.value = base.wscale; volIn.value = base.V_w_Mm3; roughIn.value = base.n; alertIn.value = 10; evacIn.value = 20; rerun(); plan(); });
 $('#csv').addEventListener('click', () => {
   const lines = [`# Pandora scenario: ${site.name}; released ${volIn.value} Mm3; Manning n ${roughIn.value}; alert delay ${alertIn.value} min; evacuation ${evacIn.value} min`, '# Modelled by a 1-D diffusive-wave router; width and roughness are assumptions.', 'settlement,km_from_lake,ground_m,arrival_min,peak_channel_depth_m,warning_min,margin_min'];
-  lines.splice(2, 0, `# Sensors (river km): ${sensors.map(s => s.km.toFixed(1)).join(' ') || 'none'}; alarm reaches people ${SIGNAL_MIN} min after a sensor trips`);
+  lines.splice(2, 0, `# Sensors (river km): ${sensors.map(s => s.km.toFixed(1)).join(' ') || 'none'}; alarm sounds when ${AGREE} sensors agree and reaches people ${SIGNAL_MIN} min later`);
   for (const p of places) lines.push([p.name, p.km, p.ground_m, p.arrival_min ?? '', p.peak_depth_m, p.arrival_min == null ? '' : Math.round(warnOf(p)), p.arrival_min == null ? '' : Math.round(warnOf(p) - alertIn.value - evacIn.value)].join(','));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' })); a.download = `pandora-${SITE}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
@@ -477,7 +477,7 @@ function drawCharts(withSens = false) {
   const lastKm = Math.max(...places.map(p => p.km)) + 10, nCell = flood.path.d_km.length, inner = i => i >= 5 && i < nCell - 5 && flood.path.d_km[i] <= lastKm;   // drop boundary cells: prescribed inflow and open end
   const peakQ = flood.path.d_km.map((_, i) => Math.max(...flood.frames.map(f => f.Q[i]))).filter((_, i) => inner(i));
   { const k = lack(), n = places.length, q = $('#quote');
-    q.textContent = !sensors.length ? `With no river sensors, all ${n} villages find out when the water arrives.` : k === 0 ? `With ${sensors.length} river sensor${sensors.length > 1 ? 's' : ''}, all ${n} villages get time to reach high ground.` : `${k} of ${n} villages still run out of time. Every minute of earlier warning buys about 10 m more climb.`;
+    q.textContent = sensors.length < AGREE ? `With fewer than ${AGREE} river sensors no alarm is confirmed, so all ${n} villages find out when the water arrives.` : k === 0 ? `With ${sensors.length} river sensor${sensors.length > 1 ? 's' : ''}, all ${n} villages get time to reach high ground.` : `${k} of ${n} villages still run out of time. Every minute of earlier warning buys about 10 m more climb.`;
     const sm = document.createElement('small'); sm.textContent = 'Climb rate from Naismith\'s rule: about 600 m of ascent per hour on foot.'; q.append(sm); }
   const early = places.filter(p => p.arrival_min != null).sort((a, b) => a.arrival_min - b.arrival_min)[0];
   $('#k1').textContent = early ? Math.round(early.arrival_min) : '—'; $('#k2').textContent = Math.round(Math.max(...peakQ)).toLocaleString('en');
@@ -567,8 +567,8 @@ const SLIDES = [
     list: ["For each village the tool takes the flood's arrival time and subtracts two delays: how long it takes to raise the alert, and how long people need to reach high ground. What is left is the spare time.", `Engineers set both delays with the sliders, and every number updates live. Right now ${lack()} of ${places.length} villages are short of time.`, "The table exports as a CSV file for an evacuation plan. This is a planning tool, not a live warning system."] },
   { stage: 5, title: 'Place the sensors', cam: () => { clearEnsemble(); setPreset('valley'); }, media: () => ({ svg: ANIM.plan, cap: '' }), list: [],
     live: () => { const need = Number(alertIn.value) + Number(evacIn.value), none = places.filter(p => p.arrival_min != null).length, best = suggest(flood, places, need), withBest = places.filter(p => (warning(p, best) ?? -1) >= need).length;
-      return ['The plan only works if someone knows the flood has started. A water-level sensor on the riverbank trips when the flood front passes it. The alarm reaches people about a minute later, and every minute after that is warning time.',
-        `The tool tests a sensor every half kilometre along the river, using the simulated arrival times. It keeps the spot that gives the most villages enough time, then adds a second and a third.`,
+      return ['The plan only works if someone knows the flood has started. A water-level sensor on the riverbank trips when the flood front passes it. The alarm sounds only when two sensors agree, so one faulty gauge or a rockfall cannot set it off. It reaches people about a minute later, and every minute after that is warning time.',
+        `The tool tests every pair of spots half a kilometre apart along the river, using the simulated arrival times, and keeps the pair that gives the most villages enough time. A third station is added as a backup, so losing any one still leaves two that agree.`,
         `With no sensors, ${none} of ${places.length} villages find out when the water arrives. With the ${best.length} suggested sensors, ${withBest} of ${places.length} get enough time to reach high ground.`]; } },
 ];
 let slideAt = -1;

@@ -29,7 +29,8 @@ export function annotations(root = document.body) {
   const boxes = [];
   function update(camera, w, h) {
     boxes.length = 0;
-    for (const a of items) {
+    const live = [];
+    for (const a of items) {                         // pass 1: project, and reserve every pin's own footprint
       const p = a.get();
       if (!p) { if (a.on) { a.el.style.visibility = 'hidden'; a.on = false; } continue; }
       v.copy(p).project(camera);
@@ -38,11 +39,15 @@ export function annotations(root = document.body) {
       if (!vis) continue;
       const x = Math.round((v.x * 0.5 + 0.5) * w), y = Math.round((-v.y * 0.5 + 0.5) * h);
       if (x !== a.x || y !== a.y) { a.el.style.transform = `translate3d(${x}px,${y}px,0)`; a.x = x; a.y = y; }
+      boxes.push({ l: x - 14, r: x + 14, t: y - 38, b: y }); live.push(a);
+    }
+    for (const a of live) {                          // pass 2: lift each card until it clears pins and placed cards
+      const x = a.x, y = a.y;
       a.cw ??= a.el.querySelector('b').offsetWidth || 180; a.ch ??= a.el.querySelector('b').offsetHeight || 44;
       const flip = x + a.cw > w - 16; if (flip !== a.flip) { a.el.classList.toggle('flip', flip); a.flip = flip; }
       const left = flip ? x + 8 - a.cw : x - 8; let stem = 0;
-      for (let k = 0; k < 12; k++) { const bot = y - 42 - stem, top = bot - a.ch;
-        if (!boxes.some(b => left < b.r + 8 && left + a.cw > b.l - 8 && top < b.b + 8 && bot > b.t - 8)) break; stem += 24; }
+      for (let k = 0; k < 16; k++) { const bot = y - 42 - stem, top = bot - a.ch;
+        if (!boxes.some(b => left < b.r + 6 && left + a.cw > b.l - 6 && top < b.b + 6 && bot > b.t - 6)) break; stem += 20; }
       boxes.push({ l: left, r: left + a.cw, t: y - 42 - stem - a.ch, b: y - 42 - stem });
       if (stem !== a.stem) { a.el.style.setProperty('--stem', `${stem}px`); a.stem = stem; }
     }

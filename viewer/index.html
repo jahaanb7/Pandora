@@ -51,11 +51,11 @@
   </section>
   <section data-panel="sensors" hidden>
     <h2>River sensors</h2>
-    <p class="lede-s">A water-level sensor trips when the flood passes it. Warning time starts there, not at the lake.</p>
+    <p class="lede-s">A water-level sensor trips when the flood passes it. The alarm sounds when two sensors agree, and warning time starts there.</p>
     <div class="s-actions"><button class="btn primary" id="s-suggest" type="button">Suggest best spots</button><button class="btn" id="s-place" type="button" aria-pressed="false">Place on map</button><button class="btn" id="s-clear" type="button">Remove all</button></div>
     <ul id="s-list" class="s-list"></ul>
     <figure class="s-table"><figcaption>Warning each village gets</figcaption><div id="s-rows"></div></figure>
-    <p class="note">A sensor near the lake gives the most time. If the flood destroys it, the lost signal is the alarm.</p>
+    <p class="note">Stations near the source give the most time. The third is a backup: lose any one and two still agree.</p>
   </section>
   <section data-panel="villages" hidden>
     <h2>Evacuation plan</h2>
