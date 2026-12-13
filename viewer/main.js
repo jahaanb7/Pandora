@@ -692,12 +692,28 @@ function showEnsemble(runs, best) {   // every run as an outline whose width is 
 }
 function clearEnsemble() { if (ensGroup) { scene.remove(ensGroup); ensGroup = null; } }
 
+// ---------- intro ----------
+function setupIntro() {   // shown on a bare URL; a ?site= or ?intro=0 link goes straight to the tool
+  const el = $('#intro'), q = new URLSearchParams(location.search);
+  if (q.has('site') || q.get('intro') === '0') { el.hidden = true; return; }
+  const scroller = $('#in-scroll'); document.body.style.overflow = 'hidden';
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); }), { root: scroller, threshold: 0.25 });
+  el.querySelectorAll('.in-s').forEach(s => io.observe(s));
+  const leave = tabName => {
+    io.disconnect(); el.classList.add('gone'); document.body.style.overflow = ''; setTimeout(() => { el.hidden = true; }, 600);
+    if (tabName) openTab(tabName);
+  };
+  el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => leave(b.dataset.go)));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) leave(''); }, { capture: true });
+  $('.in-go').focus({ preventScroll: true });
+}
+
 // ---------- loop ----------
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight, false); chaseCache = null; }
 addEventListener('resize', () => { resize(); layout(); }); resize(); layout(); drawTicks();
 window.__camInfo = () => ({ preset, frontKm: sample.distance, minute, visibleWetFraction: visibleWetFraction(camera, [overview, crop], wetPoints(ribbon, sample)) });
 window.__setMinute = m => { setWatching(false); minute = m; updateFlood(); }; window.__site = SITE; window.__sat = () => ({ vis: sat.visible, hidden: satPin.hidden, pos: sat.position.toArray(), preset, on: SAT_ON, left: satPin.style.left, top: satPin.style.top });
-updateFlood(); window.__ready = true; motionUI = glassMotion($, $$); requestAnimationFrame(() => document.body.classList.remove('loading'));
+updateFlood(); window.__ready = true; motionUI = glassMotion($, $$); setupIntro(); requestAnimationFrame(() => document.body.classList.remove('loading'));
 const startAt = performance.now(); let previous = null, slowFor = 0, fastFor = 0, frameN = 0, shownAct = null, satAngle = 0;
 const depthAtPlace = p => sample.h[p.cell] ?? 0;
 const projected = new THREE.Vector3(), sortedLabels = labels.slice(), taken = [];

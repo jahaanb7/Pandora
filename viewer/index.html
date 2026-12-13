@@ -103,5 +103,68 @@
 <aside id="impact" class="impact glass" hidden aria-label="Impact at this village"><figure class="ip" hidden><img alt=""><figcaption></figcaption></figure><div class="ib"><p class="iplace" id="im-place"></p><p class="ibig"><b id="im-num"></b><span id="im-unit"></span></p><p id="im-fact"></p></div></aside>
 <aside id="satcard" class="satcard glass" hidden aria-label="What the satellites do"><button class="x" id="satcard-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img class="art" src="assets/illustrations/satellite-card.svg" alt="" width="320" height="160"><h3>Two satellites, one job</h3><div class="sat-row"><img src="assets/icons/radar.svg" alt="" width="36" height="36"><div><b>Sentinel-1 radar</b><p>Sees through cloud, every 12 days. 406 scenes. Backup channel, not built.</p></div></div><div class="sat-row"><img src="assets/icons/optical.svg" alt="" width="36" height="36"><div><b>Sentinel-2 optical</b><p>10 m photos. We match pairs to measure moraine motion. 114 scenes.</p></div></div><p class="sat-result">Noise on stable ground: 0.3 to 0.4 m. Winter motion stayed below it, so no warning.</p></aside>
 <p id="arrival-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+<div id="intro" class="intro" role="dialog" aria-modal="true" aria-label="Pandora introduction">
+  <div class="in-scroll" id="in-scroll">
+    <section class="in-s in-problem">
+      <img class="in-bg" src="assets/photos/flood-10.jpg" alt="Muddy flood channel and a damaged bridge in Sikkim, 2023">
+      <div class="in-wrap">
+        <p class="in-brand"><img src="assets/logo.svg" alt="" width="36" height="36"><span>Pandora</span></p>
+        <h1>Glacial floods reach villages in minutes, and nobody warns them.</h1>
+        <ul class="in-facts">
+          <li><b>55</b><span>people died and 74 are missing after South Lhonak Lake burst in 2023.</span></li>
+          <li><b>9 m</b><span>was how far the river at Galchhi rose in 30 minutes in 2026.</span></li>
+          <li><b>0</b><span>warnings reached the villages in 2023. Rasuwa officials had no advance indication in 2026.</span></li>
+        </ul>
+        <button class="btn primary in-go" data-go="" type="button">Open the simulator</button>
+        <p class="in-credit">Photo: Vijayakumar Blathur, CC BY-SA</p>
+      </div>
+      <p class="in-hint" aria-hidden="true">Scroll</p>
+    </section>
+    <section class="in-s in-step">
+      <div class="in-wrap in-row">
+        <div class="in-text">
+          <h2>Simulate the flood</h2>
+          <p class="in-lead">Replay the flood on real terrain and change the inputs.</p>
+          <p>A 1-D flood model runs down the real river path 30 times, each with a different volume and roughness. The run closest to the record is kept. Change the volume, debris load or breach time and every village's arrival time updates.</p>
+          <p class="in-bring">Each village gets an arrival time and a depth, scored against recorded flows.</p>
+          <button class="btn primary" data-go="scenarios" type="button">Open Simulate</button>
+        </div>
+        <figure class="in-fig"><img src="assets/intro/simulate.jpg" alt="Thirty simulated flood paths seen from above, with the best fit highlighted" loading="lazy"></figure>
+      </div>
+    </section>
+    <section class="in-s in-step in-flip">
+      <div class="in-wrap in-row">
+        <div class="in-text">
+          <h2>Decide where sensors go</h2>
+          <p class="in-lead">Place water-level stations on the river and see who gets warned, and when.</p>
+          <p>Warning time starts when the alarm sounds, and the alarm needs two sensors upstream to agree, so one faulty gauge cannot set it off. "Suggest best spots" picks the best pair and adds a backup, so losing any one still leaves two.</p>
+          <p class="in-bring">The result is the warning time each village gets from any sensor layout.</p>
+          <button class="btn primary" data-go="sensors" type="button">Open the sensor planner</button>
+        </div>
+        <figure class="in-fig"><img src="assets/intro/sensors.jpg" alt="A river sensor station on the South Lhonak valley floor with recommended-station pins" loading="lazy"></figure>
+      </div>
+    </section>
+    <section class="in-s in-step">
+      <div class="in-wrap in-row">
+        <div class="in-text">
+          <h2>Plan the evacuation</h2>
+          <p class="in-lead">Turn warning time into minutes to spare for each village.</p>
+          <p>Set the alert delay and the time people need to reach high ground. The table exports as CSV for a report.</p>
+          <p class="in-bring">Every village gets one number: minutes to spare, or minutes short.</p>
+          <button class="btn primary" data-go="villages" type="button">Open the evacuation plan</button>
+        </div>
+        <figure class="in-fig"><img src="assets/intro/plan.jpg" alt="Results panel with a warning-time dial for each of five villages" loading="lazy"></figure>
+      </div>
+    </section>
+    <section class="in-s in-end">
+      <div class="in-wrap in-center">
+        <h2>Three floods are ready to replay.</h2>
+        <p>Bhote Koshi 2026, South Lhonak 2023 and Dig Tsho 1985, each on 30 m terrain.</p>
+        <button class="btn primary in-go" data-go="" type="button">Open the simulator</button>
+      </div>
+    </section>
+  </div>
+  <button class="in-skip btn" data-go="" type="button">Skip intro</button>
+</div>
 <script src="vendor/motion/motion.js"></script>
 <script type="module" src="main.js"></script></body></html>

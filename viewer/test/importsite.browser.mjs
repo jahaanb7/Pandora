@@ -13,7 +13,7 @@ try {
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   const readers = []; page.on('request', r => { if (r.url().endsWith('/dist-browser/geotiff.js')) readers.push(r.url()); });
-  await page.goto('http://127.0.0.1:8097/');
+  await page.goto('http://127.0.0.1:8097/?intro=0');
   await page.waitForFunction(() => window.__ready === true);
   assert.equal(readers.length, 0, 'reader is lazy');
   await page.getByRole('button', { name: 'Import terrain', exact: true }).click();

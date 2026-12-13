@@ -9,6 +9,7 @@ For the full story (the floods, the pipeline and why it matters) see [docs/OVERV
 ## Features
 
 - Three real floods: Bhote Koshi 2026 (Nepal–China border), Dig Tsho 1985 (Nepal) and South Lhonak 2023 (Sikkim, India), each on 30 m Copernicus terrain.
+- Intro: a short scroll through the problem and the three steps (simulate, place sensors, plan the evacuation), each with a button into the tool. Skipped when the URL has `?site=` or `?intro=0`.
 - Watch the flood: the replay runs fast between villages and slows down at each one. Houses collapse under a dust cloud and a one-line fact from the record appears. Pause and resume at any point.
 - Pipeline walkthrough: six slides, from satellite data to sensor placement, with 3D pins on the lake, moraine and satellite.
 - Simulate: change the released volume, debris load, breach time, channel width and roughness, and the flood runs again in the browser. 30 runs with varied inputs are compared from above, and the run closest to the record is highlighted. The runs use background Web Workers, so the page stays smooth.
