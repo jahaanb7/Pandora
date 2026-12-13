@@ -11,6 +11,7 @@ import { buildCorridor } from './ui/corridor.js';
 import { annotations } from './ui/annotations.js';
 import { lodGrid, lodStrip } from './ui/terrain-lod.js';
 import { routePool } from './ui/route-pool.js';
+import { glassMotion } from './ui/motion.js';
 import { tripTime, warning, suggest, SIGNAL_MIN, AGREE } from './ui/sensors.js';
 import { wetPoints, visibleWetFraction } from './ui/camera-rig.js';
 import { countUp } from './ui/countup.js';
@@ -21,6 +22,7 @@ import { loadProfile, route as routeFlood } from './lib/cascade.js';
 import { siteFetch, installImport } from './ui/importsite.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let motionUI = { slide() {}, panel() {} };
 const getJSON = async u => { const r = await siteFetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); };
 const fetchBin = async (u, T) => new T(await (await siteFetch(u)).arrayBuffer());
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -598,7 +600,7 @@ function showSlide(i) {
   $('#sl-cap').textContent = siteText(md.src && !md.src.includes('s2-pair') ? '' : md.cap); $('#sl-cap').hidden = !$('#sl-cap').textContent;
   $$('#sl-dots button').forEach((d, k) => d.setAttribute('aria-current', String(k === i)));
   $('#sl-prev').disabled = i === 0; $('#sl-next').textContent = i === SLIDES.length - 1 ? 'Open the sensor planner' : 'Next';
-  runStage(s.stage); s.cam();
+  runStage(s.stage); s.cam(); motionUI.slide();
 }
 function closeSlides() { slidesEl.hidden = true; slideAt = -1; annos.clear(); }
 const annos = annotations();
@@ -695,7 +697,7 @@ function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProje
 addEventListener('resize', () => { resize(); layout(); }); resize(); layout(); drawTicks();
 window.__camInfo = () => ({ preset, frontKm: sample.distance, minute, visibleWetFraction: visibleWetFraction(camera, [overview, crop], wetPoints(ribbon, sample)) });
 window.__setMinute = m => { setWatching(false); minute = m; updateFlood(); }; window.__site = SITE; window.__sat = () => ({ vis: sat.visible, hidden: satPin.hidden, pos: sat.position.toArray(), preset, on: SAT_ON, left: satPin.style.left, top: satPin.style.top });
-updateFlood(); window.__ready = true; requestAnimationFrame(() => document.body.classList.remove('loading'));
+updateFlood(); window.__ready = true; motionUI = glassMotion($, $$); requestAnimationFrame(() => document.body.classList.remove('loading'));
 const startAt = performance.now(); let previous = null, slowFor = 0, fastFor = 0, frameN = 0, shownAct = null, satAngle = 0;
 const depthAtPlace = p => sample.h[p.cell] ?? 0;
 const projected = new THREE.Vector3(), sortedLabels = labels.slice(), taken = [];
