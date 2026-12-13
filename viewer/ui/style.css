@@ -227,12 +227,18 @@ details.src{margin:0}details.src summary{cursor:pointer;font:600 14px var(--sans
 .slides .svgm{height:min(200px,24vh);display:grid;place-items:center}.slides .svgm svg{height:100%;width:auto;max-width:100%}
 #sl-img[hidden]{display:none!important}
 .annos{position:fixed;inset:0;pointer-events:none;z-index:20}
-.anno{position:absolute;left:0;top:0;will-change:transform;animation:annoIn .5s var(--ease) both}
-.anno i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(143,208,255,.25)}
-.anno u{position:absolute;left:-1px;bottom:6px;width:2px;height:var(--stem,46px);background:var(--lime)}
-.anno b{position:absolute;left:-14px;bottom:calc(var(--stem,46px) + 6px);white-space:nowrap;padding:8px 12px;border-radius:10px;background:rgba(10,15,22,.88);border:1px solid rgba(143,208,255,.5);font:600 14px var(--sans);color:#fff}
-.anno b small{display:block;margin-top:2px;font:400 12px var(--sans);color:var(--mute)}
-@keyframes annoIn{from{opacity:0}}
+.anno{position:absolute;left:0;top:0;will-change:transform;--d:.2s}
+.anno i{position:absolute;left:-14px;top:-36px;width:28px;height:36px;transform-origin:50% 100%;animation:pinDrop .5s cubic-bezier(.3,1.5,.5,1) var(--d) both}
+.anno i svg{display:block;width:100%;height:100%;overflow:visible}.anno i path{fill:var(--lime);stroke:#06121c;stroke-width:1.5}.anno i circle{fill:#06121c}
+.anno i::after{content:'';position:absolute;left:50%;bottom:-4px;width:18px;height:8px;margin-left:-9px;border-radius:50%;border:2px solid rgba(143,208,255,.8);animation:pinRing 2.2s ease-out calc(var(--d) + .5s) infinite;opacity:0}
+.anno u{position:absolute;left:-1px;bottom:34px;width:2px;height:var(--stem,0px);background:rgba(143,208,255,.7);transform-origin:50% 100%;animation:stemUp .3s var(--ease) calc(var(--d) + .35s) both}
+.anno b{position:absolute;left:-8px;bottom:calc(var(--stem,0px) + 42px);white-space:nowrap;padding:10px 16px;border-radius:14px;background:rgba(10,15,22,.92);border:1px solid rgba(143,208,255,.55);font:600 14px var(--sans);color:#fff;transform-origin:8px 100%;animation:cardOpen .55s cubic-bezier(.2,.9,.25,1) calc(var(--d) + .4s) both}
+.anno b small{display:block;margin-top:3px;font:400 12px var(--sans);color:var(--mute)}
+@keyframes pinDrop{0%{opacity:0;transform:translateY(-26px) scale(.6)}60%{opacity:1;transform:translateY(0) scale(1.08,.92)}100%{opacity:1;transform:none}}
+@keyframes pinRing{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes stemUp{from{transform:scaleY(0)}}
+@keyframes cardOpen{0%{opacity:0;transform:scale(.15);border-radius:999px;clip-path:inset(0 85% 0 0 round 999px)}45%{opacity:1}100%{opacity:1;transform:none;border-radius:14px;clip-path:inset(0 0 0 0 round 14px)}}
+@media (prefers-reduced-motion:reduce){.anno i,.anno u,.anno b,.anno i::after{animation:none}}
 
 /* Local terrain import */
 .switch{flex-wrap:wrap;max-width:calc(100vw - 24px);border-radius:24px}
@@ -249,3 +255,14 @@ details.src{margin:0}details.src summary{cursor:pointer;font:600 14px var(--sans
 .import-dialog :focus-visible,.import-trigger:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 @media(max-width:600px){.switch .import-trigger{flex-basis:100%;min-height:36px}.import-dialog{padding:20px}}
 @media (max-width:900px){#panel{top:auto;bottom:84px;max-height:52svh;overflow-y:auto;padding:22px 20px}}
+.lede-s{margin:0;font:400 15px/1.5 var(--sans);color:#dbe5ee;max-width:44ch}
+.s-actions{display:flex;flex-wrap:wrap;gap:10px}.s-actions .btn[aria-pressed=true]{background:var(--lime);color:#06121c}
+.s-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.s-list li{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border:1px solid rgba(143,208,255,.45);border-radius:999px;font:500 13px var(--mono);color:#fff}
+.s-list li button{all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}.s-list li button:hover{color:#fff;background:rgba(255,255,255,.12)}
+.s-list:empty::before{content:'No sensors. Every village finds out when the water arrives.';font:400 13px var(--sans);color:var(--mute)}
+#s-rows{display:grid;gap:var(--sp-tight)}.s-row{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.s-row b{font:600 15px var(--sans)}.s-row .w{font:500 14px var(--mono);color:var(--lime)}.s-row .w.none{color:var(--flood)}.s-row .m{font:500 12px var(--mono);color:var(--mute)}.s-row .m.ok{color:var(--lime)}
+.annos[hidden]{display:none}
+.s-actions .btn{padding-inline:16px}
+.anno.flip b{left:auto;right:-8px;transform-origin:calc(100% - 8px) 100%}
+.satcard .sat-sub{margin:-6px 0 4px;font:500 13px var(--mono);color:var(--lime)}

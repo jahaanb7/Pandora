@@ -19,6 +19,7 @@
   <button data-tab="event" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 9.500 9l4 6.500 2.500-3.500L21 20z"/><path d="M18 2.500c1.600 2 2.600 3.300 2.600 4.600a2.600 2.600 0 0 1-5.200 0c0-1.300 1-2.600 2.600-4.600z"/></svg><span>Event</span></button>
   <button data-tab="pipeline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1.300"/><rect x="14" y="15" width="7" height="5" rx="1.300"/><path d="M10 6.500h2.500A1.500 1.500 0 0 1 14 8v7M12 13l2 2 2-2"/></svg><span>Pipeline</span></button>
   <button data-tab="scenarios" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M4 20c1.500 0 2-12 5-12s3.500 12 5 12"/><path d="M8 20c1.500 0 2.500-8 5-8s3 8 4.500 8"/><path d="M12 20c1.200 0 1.800-4 4-4s2.800 4 4 4"/></svg><span>Simulate</span></button>
+  <button data-tab="sensors" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V10M9 22h6"/><circle cx="12" cy="8" r="2"/><path d="M8 4.500a5 5 0 0 0 0 7M16 4.500a5 5 0 0 1 0 7M5.500 2a8.500 8.500 0 0 0 0 12M18.500 2a8.500 8.500 0 0 1 0 12"/></svg><span>Sensors</span></button>
   <button data-tab="villages" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8.500V13l3 2M9 2.500h6"/></svg><span>Plan</span></button>
   <button data-tab="numbers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="5" width="4" height="15" rx="1"/><rect x="16" y="9" width="4" height="11" rx="1"/></svg><span>Results</span></button>
   <button data-tab="check" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 15l2 2 3.500-4.500"/></svg><span>Record</span></button>
@@ -47,6 +48,14 @@
     </div>
     <div class="actions"><button id="ens-run" class="btn primary" type="button">Run 30 simulations</button><button id="reset" class="btn" type="button">Reset</button></div>
     <div id="ens-prog" class="prog" hidden><i></i></div>
+  </section>
+  <section data-panel="sensors" hidden>
+    <h2>River sensors</h2>
+    <p class="lede-s">A water-level sensor trips when the flood passes it. Warning time starts there, not at the lake.</p>
+    <div class="s-actions"><button class="btn primary" id="s-suggest" type="button">Suggest best spots</button><button class="btn" id="s-place" type="button" aria-pressed="false">Place on map</button><button class="btn" id="s-clear" type="button">Remove all</button></div>
+    <ul id="s-list" class="s-list"></ul>
+    <figure class="s-table"><figcaption>Warning each village gets</figcaption><div id="s-rows"></div></figure>
+    <p class="note">A sensor near the lake gives the most time. If the flood destroys it, the lost signal is the alarm.</p>
   </section>
   <section data-panel="villages" hidden>
     <h2>Evacuation plan</h2>

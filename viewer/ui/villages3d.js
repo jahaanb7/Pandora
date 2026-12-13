@@ -173,7 +173,7 @@ export function buildVillages(scene, places, pathAt, terrainHeight, VE) {
     const fixtures = new THREE.Mesh(merge(details), detailM); fixtures.name = `${place.name} terraces, flags and footbridge`; scene.add(fixtures);
     const debris = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.0015, 0), new THREE.MeshStandardMaterial({ color: '#7a5a3c', roughness: 1 }), pts.length * 8);
     debris.instanceMatrix.setUsage(THREE.DynamicDrawUsage); debris.frustumCulled = false; debris.count = 0; scene.add(debris);
-    const cloud = buildCloud(THREE, p, flowDir, pts, rand, Math.min(0.55, 0.22 + depth * VE / 1000 * 3)); scene.add(cloud);
+    const cloud = buildCloud(THREE, p, flowDir, pts, rand, Math.min(0.9, 0.36 + depth * VE / 1000 * 3 * 1.4)); scene.add(cloud);
     out.push({ flowDir, debris, fixtures, batches, cloud, lastMinute: NaN, place, p, water, ring, pts, wallDry, roofDry, wet: false, ringT: -1, level: 0 });
   }
   const mud = new THREE.Color('#9a6a44'), mudRoof = new THREE.Color('#5a3f2c');

@@ -17,18 +17,18 @@ export function budget(host, rows, alert, evac, label) {
     const cx = cw * (i % cols) + cw / 2, cy = Math.floor(i / cols) * cellH + R + 8, g = el('g', { class: 'dial' }, svg);
     g.style.animationDelay = `${i * 70}ms`;
     el('circle', { cx, cy, r: R, fill: 'none', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 16 }, g);
-    const arrival = r.arrival, need = alert + evac;
+    const arrival = r.arrival == null ? null : (r.warn ?? r.arrival), need = alert + evac;
     if (arrival == null) { txt(g, cx, cy + 6, '—', 'dn', 'middle'); }
     else {
       const seg = (from, len, color) => { if (len <= 0) return; const s = el('circle', { cx, cy, r: R, fill: 'none', stroke: color, 'stroke-width': 16, 'stroke-dasharray': `${(len / arrival) * C} ${C}`, 'stroke-dashoffset': `${-(from / arrival) * C}`, transform: `rotate(-90 ${cx} ${cy})` }, g); return s; };
       const short = need > arrival;
-      if (short) seg(0, arrival, '#2f7be0');
+      if (short) { if (arrival > 0) seg(0, arrival, '#2f7be0'); else el('circle', { cx, cy, r: R, fill: 'none', stroke: '#2f7be0', 'stroke-width': 16 }, g); }
       else { seg(0, alert, 'rgba(255,255,255,.75)'); seg(alert, evac, 'rgba(255,255,255,.35)'); seg(need, arrival - need, '#8fd0ff'); }
       const spare = Math.round(arrival - need);
       txt(g, cx, cy + 8, `${short ? -spare : spare}`, 'dn', 'middle'); txt(g, cx, cy + 28, short ? 'min short' : 'min spare', 'ds', 'middle');
     }
     txt(g, cx, cy + R + 26, r.name, 'cn', 'middle');
-    txt(g, cx, cy + R + 44, arrival == null ? 'not reached' : `flood at ${Math.round(arrival)} min`, 'ct', 'middle');
+    txt(g, cx, cy + R + 44, r.arrival == null ? 'not reached' : r.warn != null ? `${Math.round(r.warn)} min warning` : `flood at ${Math.round(r.arrival)} min`, 'ct', 'middle');
     if (arrival != null && arrival - need > 0) txt(g, cx, cy + R + 62, `▲ ${Math.round((arrival - need) * 10)} m more climb`, 'dc', 'middle');
   });
   [['rgba(255,255,255,.75)', 'Raise alert'], ['rgba(255,255,255,.35)', 'Move'], ['#8fd0ff', 'Spare'], ['#2f7be0', 'Too late']].reduce((x, [fill, name]) => { el('rect', { x, y: H - 16, width: 12, height: 12, rx: 3, fill }, svg); txt(svg, x + 18, H - 6, name, 'ct'); return x + 30 + name.length * 7; }, 0);
