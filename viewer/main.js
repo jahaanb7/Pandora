@@ -10,6 +10,7 @@ import { prepareTerrainRaycast } from './ui/terrain-raycast.js';
 import { buildCorridor } from './ui/corridor.js';
 import { annotations } from './ui/annotations.js';
 import { lodGrid, lodStrip } from './ui/terrain-lod.js';
+import { routePool } from './ui/route-pool.js';
 import { tripTime, warning, suggest, SIGNAL_MIN, AGREE } from './ui/sensors.js';
 import { wetPoints, visibleWetFraction } from './ui/camera-rig.js';
 import { countUp } from './ui/countup.js';
@@ -377,14 +378,17 @@ function plan() {
 }
 alertIn.addEventListener('input', plan); evacIn.addEventListener('input', plan);
 // scenario: re-run the 1-D router in the browser (same code as the Python reference; parity-tested)
-const profile = loadProfile(flood), base = flood.assumptions, volIn = $('#vol'), roughIn = $('#rough');
+let pool = routePool(flood.path); const profile = loadProfile(flood), base = flood.assumptions, volIn = $('#vol'), roughIn = $('#rough');
 volIn.min = Math.round(base.V_w_Mm3 * 0.2); volIn.max = Math.round(base.V_w_Mm3 * 1.6); volIn.step = base.V_w_Mm3 >= 20 ? 1 : 0.5; volIn.value = base.V_w_Mm3; roughIn.value = base.n;
-let rerunTimer = 0, cvNow = base.Cv; const cvIn = $('#cv'), thIn = $('#th'), wsIn = $('#ws'); cvIn.value = base.Cv; thIn.value = base.T_h; wsIn.value = base.wscale;
+let rerunToken = 0, rerunTimer = 0, cvNow = base.Cv; const cvIn = $('#cv'), thIn = $('#th'), wsIn = $('#ws'); cvIn.value = base.Cv; thIn.value = base.T_h; wsIn.value = base.wscale;
 function rerun() {
   const volume = Number(volIn.value), n = Number(roughIn.value); $('#vol-out').textContent = `${volume} Mm³`; $('#rough-out').textContent = n.toFixed(3); cvNow = Number(cvIn.value); $('#cv-out').textContent = `${Math.round(cvNow * 100)} %`; $('#th-out').textContent = `${Number(thIn.value).toFixed(1)} h`; $('#ws-out').textContent = `×${Number(wsIn.value).toFixed(2)}`;
-  clearTimeout(rerunTimer); rerunTimer = setTimeout(() => {
-    const r = routeFlood(profile, { V_w: volume * 1e6, T_s: Number(thIn.value) * 3600, n, Cv: cvNow, widthScale: Number(wsIn.value), tEnd: T_END * 60, snapEvery: 120, stations: [10] });
-    flood.frames = r.snapshots.map(s => ({ t_min: Math.round(s.t_min * 10) / 10, h: s.h, Q: s.Q }));
+  clearTimeout(rerunTimer); rerunTimer = setTimeout(async () => {
+    const params = { V_w: volume * 1e6, T_s: Number(thIn.value) * 3600, n, Cv: cvNow, widthScale: Number(wsIn.value), tEnd: T_END * 60, snapEvery: 120, stations: [10] }, token = ++rerunToken;
+    let snaps;
+    if (pool) { const r = await pool.run({ params, want: 'frames' }); if (token !== rerunToken) return; snaps = Array.from(r.t, (t, k) => ({ t_min: t, h: r.H[k], Q: r.Q[k] })); }
+    else snaps = routeFlood(profile, params).snapshots;
+    flood.frames = snaps.map(s => ({ t_min: Math.round(s.t_min * 10) / 10, h: s.h, Q: s.Q }));
     for (const p of places) { const hs = flood.frames.map(f => f.h[p.cell]), w = flood.frames.findIndex(f => f.h[p.cell] >= 0.5); p.arrival_min = w < 0 ? null : flood.frames[w].t_min; p.peak_depth_m = Math.round(Math.max(...hs) * 10) / 10; }
     refreshSensors(); renderSensors(); buildMasts();
     chaseCache = null; dir = director(places); slider.max = Math.min(T_END, Math.ceil(dir.end)); minute = Math.min(minute, Number(slider.max)); updateFlood(); plan(); drawCompare(); drawTicks();
@@ -453,7 +457,7 @@ function layout() {
 function openTab(name) {
   if (tab === name && !panel.classList.contains('closed')) return closePanel();
   tab = name; panel.classList.remove('closed'); $$('[data-panel]').forEach(s => { s.hidden = s.dataset.panel !== name; }); panel.classList.toggle('wide', name === 'numbers');
-  $$('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); panel.scrollTop = 0; layout(); if (name === 'numbers') drawCharts(); if (name === 'sensors') { setWatching(false); setPreset('sensors'); }
+  $$('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); panel.scrollTop = 0; layout(); if (name === 'numbers') drawCharts(); if (name === 'sensors') { setWatching(false); setPreset('sensors'); } if (name === 'scenarios') ensembleData();
 }
 function closePanel() { panel.classList.add('closed'); $$('[data-tab]').forEach(b => b.setAttribute('aria-pressed', 'false')); layout(); }
 $$('[data-tab]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab))); $('#panel-close').addEventListener('click', closePanel);
@@ -462,16 +466,19 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (selected) { sel
 
 // ---------- charts and key numbers ----------
 let hydroChart = null;
-function sensitivity() {
-  const V = Number(volIn.value), n = Number(roughIn.value), lo = places.map(() => Infinity), hi = places.map(() => -Infinity);
-  for (const [v, nn] of [[V * .6, n], [V * 1.4, n], [V, n * .6], [V, n * 1.4]]) {
-    const r = routeFlood(profile, { V_w: v * 1e6, T_s: base.T_h * 3600, n: nn, Cv: base.Cv, widthScale: base.wscale, tEnd: T_END * 60, snapEvery: 120, stations: [10] });
-    places.forEach((p, i) => { const w = r.snapshots.find(s => s.h[p.cell] >= 0.5); if (w) { lo[i] = Math.min(lo[i], w.t_min); hi[i] = Math.max(hi[i], w.t_min); } });
-  }
+async function sensitivity() {   // four extra runs (volume and roughness at 60 % and 140 %) give each village an arrival range
+  const V = Number(volIn.value), n = Number(roughIn.value), lo = places.map(() => Infinity), hi = places.map(() => -Infinity), token = ++sensToken;
+  const cells = places.map(p => p.cell), sets = [[V * .6, n], [V * 1.4, n], [V, n * .6], [V, n * 1.4]];
+  const params = ([v, nn]) => ({ V_w: v * 1e6, T_s: base.T_h * 3600, n: nn, Cv: base.Cv, widthScale: base.wscale, tEnd: T_END * 60, snapEvery: 120, stations: [10] });
+  const res = pool ? await Promise.all(sets.map(s => pool.run({ params: params(s), want: 'arrivals', cells }))) : sets.map(s => { const r = routeFlood(profile, params(s)); return { arrivals: cells.map(c => r.snapshots.find(x => x.h[c] >= 0.5)?.t_min ?? null) }; });
+  if (token !== sensToken) return false;
+  for (const r of res) r.arrivals.forEach((t, i) => { if (t != null) { lo[i] = Math.min(lo[i], t); hi[i] = Math.max(hi[i], t); } });
   places.forEach((p, i) => { p.lo = isFinite(lo[i]) ? Math.min(lo[i], p.arrival_min ?? lo[i]) : null; p.hi = isFinite(hi[i]) ? Math.max(hi[i], p.arrival_min ?? hi[i]) : null; });
+  return true;
 }
+let sensToken = 0;
 function drawCharts(withSens = false) {
-  if (withSens) sensitivity();
+  if (withSens) { sensitivity().then(ok => { if (ok && tab === 'numbers') drawCharts(false); }); }
   const alert = Number(alertIn.value), evac = Number(evacIn.value);
   budget($('#ch-budget'), places.map(p => ({ name: p.name, arrival: p.arrival_min, warn: warnOf(p), lo: p.lo, hi: p.hi })), alert, evac, `Time budget per village. Alert ${alert} minutes plus ${evac} minutes to move, against modelled arrival.`);
   const lastKm = Math.max(...places.map(p => p.km)) + 10, nCell = flood.path.d_km.length, inner = i => i >= 5 && i < nCell - 5 && flood.path.d_km[i] <= lastKm;   // drop boundary cells: prescribed inflow and open end
@@ -627,27 +634,39 @@ $('#sl-next').addEventListener('click', () => { if (slideAt === SLIDES.length - 
 $('#sl-prev').addEventListener('click', () => showSlide(slideAt - 1));
 $('#sl-close').addEventListener('click', closeSlides);
 addEventListener('keydown', e => { if (slidesEl.hidden || e.target.closest('input')) return; if (e.key === 'ArrowRight') showSlide(slideAt + 1); else if (e.key === 'ArrowLeft') showSlide(slideAt - 1); else if (e.key === 'Escape') closeSlides(); });
-$('#pipe-run').addEventListener('click', () => showSlide(0));
+$('#pipe-run').addEventListener('click', () => { ensembleData(); showSlide(0); });   // start the 30 runs now so step 4 is ready
 function closePanelSoft() { /* keep the panel open so the numbers stay visible */ }
 
 // ---------- scenarios: run many floods, score them against the record, keep the best ----------
 const ensBtn = $('#ens-run');
 const lcg = seed => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-async function runEnsemble() {
-  ensBtn.disabled = true; const prog = $('#ens-prog'), bar = prog.querySelector('i'); prog.hidden = false; bar.style.width = '0%';
-  const N = 30, rnd = lcg(20231003), scorers = cmp.filter(c => ['peak_Q_m3s', 'front_speed_m_s', 'arrival_min'].includes(c.metric)), runs = [], focusPlace = places[Math.min(1, places.length - 1)];
-  for (let i = 0; i < N; i++) {
-    const V = base.V_w_Mm3 * (0.5 + rnd()), n = 0.04 + 0.07 * rnd(), Cv = 0.2 + 0.3 * rnd();
-    const r = routeFlood(profile, { V_w: V * 1e6, T_s: base.T_h * 3600, n, Cv, widthScale: base.wscale, tEnd: T_END * 60, snapEvery: 120, stations: [10] });
-    const frames = r.snapshots.map(s => ({ t_min: s.t_min, h: s.h, Q: s.Q }));
+let ensData = null;
+function ensembleData(onStep) {   // the 30 runs depend only on the site's base inputs, so compute once and reuse
+  if (ensData) return ensData;
+  const N = 30, rnd = lcg(20231003), scorers = cmp.filter(c => ['peak_Q_m3s', 'front_speed_m_s', 'arrival_min'].includes(c.metric)), focusPlace = places[Math.min(1, places.length - 1)];
+  const sets = Array.from({ length: N }, () => { const V = base.V_w_Mm3 * (0.5 + rnd()), n = 0.04 + 0.07 * rnd(), Cv = 0.2 + 0.3 * rnd(); return { V, n, Cv }; });
+  let done = 0; const step = () => { done++; ensData.progress = done / N; ensData.onStep?.(done / N); };
+  const one = async ({ V, n, Cv }) => {
+    const params = { V_w: V * 1e6, T_s: base.T_h * 3600, n, Cv, widthScale: base.wscale, tEnd: T_END * 60, snapEvery: 120, stations: [10] };
+    let r;
+    if (pool) r = await pool.run({ params, want: 'member', focusCell: focusPlace.cell, scorers: scorers.map(c => ({ metric: c.metric, km: c.km })) });
+    else { await new Promise(res => setTimeout(res, 0)); const fr = routeFlood(profile, params).snapshots; const peak = new Float32Array(fr[0].h.length); for (const f of fr) for (let k = 0; k < peak.length; k++) if (f.h[k] > peak[k]) peak[k] = f.h[k];
+      r = { peak, t: fr.map(f => f.t_min), q: fr.map(f => f.Q[focusPlace.cell]), metrics: scorers.map(c => modelled(c, fr)) }; }
     let score = 0; const detail = [];
-    for (const c of scorers) { const v = modelled(c, frames); const lo = c.observed_low, hi = c.observed_high; const e = v == null ? 1 : v < lo ? (lo - v) / lo : v > hi ? (v - hi) / hi : 0; score += e; detail.push({ c, v, e }); }
+    scorers.forEach((c, k) => { const v = r.metrics[k], lo = c.observed_low, hi = c.observed_high, e = v == null ? 1 : v < lo ? (lo - v) / lo : v > hi ? (v - hi) / hi : 0; score += e; detail.push({ c, v, e }); });
     if (!scorers.length) score = Math.abs(V - base.V_w_Mm3) / base.V_w_Mm3;
-    const peak = new Float32Array(frames[0].h.length); for (const f of frames) for (let k = 0; k < peak.length; k++) if (f.h[k] > peak[k]) peak[k] = f.h[k];
-    runs.push({ peak, V, n, Cv, score, detail, t: frames.map(f => f.t_min), q: frames.map(f => f.Q[focusPlace.cell]) });
-    bar.style.width = `${((i + 1) / N) * 100}%`; await new Promise(res => setTimeout(res, 0));
-  }
-  runs.sort((a, b) => a.score - b.score || Math.abs(a.n - 0.07) - Math.abs(b.n - 0.07)); const best = runs[0];
+    step(); return { peak: r.peak, V, n, Cv, score, detail, t: r.t, q: r.q };
+  };
+  ensData = { progress: 0, onStep };
+  ensData.promise = (pool ? Promise.all(sets.map(one)).catch(() => { pool = null; done = 0; return sets.reduce((p, s) => p.then(acc => one(s).then(x => [...acc, x])), Promise.resolve([])); }) : null) ?? (pool ? Promise.all(sets.map(one)) : sets.reduce((p, s) => p.then(acc => one(s).then(x => [...acc, x])), Promise.resolve([])))
+    .then(runs => runs.sort((a, b) => a.score - b.score || Math.abs(a.n - 0.07) - Math.abs(b.n - 0.07)));
+  return ensData;
+}
+async function runEnsemble() {
+  ensBtn.disabled = true; const prog = $('#ens-prog'), bar = prog.querySelector('i'), d = ensembleData();
+  if (d.progress < 1) { prog.hidden = false; bar.style.width = `${d.progress * 100}%`; d.onStep = f => { bar.style.width = `${f * 100}%`; }; }
+  preset = 'top'; focus = null;            // move the camera at once; the runs finish in the background
+  const runs = await d.promise, best = runs[0];
   prog.hidden = true; ensBtn.disabled = false;
   showEnsemble(runs, best); volIn.value = best.V; roughIn.value = best.n; cvIn.value = best.Cv; cvNow = best.Cv; rerun(); scheduleCharts(true);
 }
@@ -659,7 +678,10 @@ function showEnsemble(runs, best) {   // every run as an outline whose width is 
   const idx = []; for (let i = i0; i < cells.length && cells[i] <= kmEnd; i++) idx.push(i);
   const W = 0.03, lift = 0.06;
   const edge = (run, s) => idx.map(i => { const a = pathAt(cells[i]), b = pathAt(cells[i] + 0.3), dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1; return new THREE.Vector3(a.x - dz / L * s * run.peak[i] * W, a.y + lift, a.z + dx / L * s * run.peak[i] * W); });
-  for (const r of runs) { if (r === best) continue; for (const s of [-1, 1]) ensGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edge(r, s)), new THREE.LineBasicMaterial({ color: '#8fd0ff', transparent: true, opacity: 0.4, depthWrite: false }))); }
+  { const seg = [];                       // all 29 other runs' outlines in one draw call
+    for (const r of runs) { if (r === best) continue; for (const s of [-1, 1]) { const e = edge(r, s); for (let k = 0; k < e.length - 1; k++) seg.push(e[k].x, e[k].y, e[k].z, e[k + 1].x, e[k + 1].y, e[k + 1].z); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+    ensGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#8fd0ff', transparent: true, opacity: 0.4, depthWrite: false }))); }
   const L = edge(best, -1), R = edge(best, 1), pos = [], ix = []; L.forEach((p, k) => pos.push(p.x, p.y + 0.01, p.z, R[k].x, R[k].y + 0.01, R[k].z)); for (let k = 0; k < L.length - 1; k++) ix.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); ensGroup.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#2f7be0', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })));
   for (const s of [L, R]) ensGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(s), new THREE.LineBasicMaterial({ color: '#2f7be0' })));

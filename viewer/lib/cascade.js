@@ -40,14 +40,18 @@ export function route(profile, {
     }
   }
   const Qp = 2 * V_w / T_s, halfT = T_s / 2;
+  const invN = 1 / n, TWO_THIRDS = 2 / 3;
   const snapshots = [];
   let t = 0, nextSnap = 0, inflow = 0, outflow = 0;
   while (t < tEnd) {
     let c = 0;
+    // Same arithmetic as gradient() and the Manning formula, inlined for speed (parity-tested against Python).
     for (let i = 0; i < N; i++) {
-      const Sf = Math.max(S0[i] - gradient(h, i, dx), 1e-5);
-      Q[i] = B[i] * h[i] * (1 / n) * h[i] ** (2 / 3) * Math.sqrt(Sf);
-      c = Math.max(c, Q[i] / Math.max(B[i] * h[i], 1e-6) * 5 / 3);
+      const hi = h[i], g = i === 0 ? (h[1] - h[0]) / dx : i === N - 1 ? (hi - h[i - 1]) / dx : (h[i + 1] - h[i - 1]) / (2 * dx);
+      let Sf = S0[i] - g; if (Sf < 1e-5 || Sf !== Sf) Sf = Sf !== Sf ? NaN : 1e-5;
+      const bh = B[i] * hi, q = bh * invN * Math.pow(hi, TWO_THIRDS) * Math.sqrt(Sf);
+      Q[i] = q;
+      const cc = q / (bh > 1e-6 ? bh : 1e-6) * 5 / 3; if (cc > c) c = cc;
     }
     // CFL precedes the boundary override; the final step may pass tEnd.
     const dt = Math.min(0.4 * dx / Math.max(c, 0.5), 20);
@@ -58,7 +62,7 @@ export function route(profile, {
     }
     Qf[N] = Q[N - 1];
     for (let i = 0; i < N; i++) {
-      h[i] = Math.max(h[i] + dt * (Qf[i] - Qf[i + 1]) / (B[i] * dx), 1e-3);
+      const v = h[i] + dt * (Qf[i] - Qf[i + 1]) / (B[i] * dx); h[i] = v > 1e-3 ? v : 1e-3;
     }
     inflow += Qf[0] * dt;
     outflow += Qf[N] * dt;
