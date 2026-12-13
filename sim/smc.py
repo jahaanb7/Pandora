@@ -18,7 +18,9 @@ def run(z, obs_day, obs_x, obs_sigma, n=1500, seed=0, moves=4, x0_day=None, log=
     """Returns dict(theta, w (normalised), t_f, ess_hist, betas). obs arrays are only data on or before the cutoff day (the caller guarantees this)."""
     rng = np.random.default_rng(seed); obs_day = np.asarray(obs_day, int); obs_x = np.asarray(obs_x, float); obs_sigma = np.asarray(obs_sigma, float)
     x0_day = obs_day[0] if x0_day is None else x0_day
-    th = M.sample_prior(n, rng); ll, t_f = loglik(th, z, obs_day, obs_x, obs_sigma, x0_day); beta = 0.0; hist = []; betas = [0.0]
+    th = M.sample_prior(n, rng); ll, t_f = loglik(th, z, obs_day, obs_x, obs_sigma, x0_day)
+    if not np.isfinite(ll).any(): raise ValueError('no prior particle explains the data; widen the priors or check units')
+    beta = 0.0; hist = []; betas = [0.0]
     while beta < 1.0:
         lo, hi = 0.0, 1.0 - beta                                           # find the largest step keeping ESS >= n/2
         def w_of(d): lw = d * ll; lw = np.where(np.isfinite(lw), lw, -np.inf); lw -= lw.max(); w = np.exp(lw); return w / w.sum()

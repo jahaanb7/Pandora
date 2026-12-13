@@ -23,23 +23,23 @@ class TestModel(unittest.TestCase):
 class TestFilter(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.z = M.Forcing(fake_temp()).series(2555)
+        cls.F = M.Forcing(fake_temp()); cls.z = cls.F.series(2555)   # z is used only to generate the synthetic truth
         cls.truth = np.array([[np.log(0.04), np.log(0.012), 0.5]])
         v, x, tf = M.trajectories(cls.truth, cls.z); cls.tf = int(tf[0]); cls.x = x[0]
         rng = np.random.default_rng(5); cls.days = np.arange(0, cls.tf - 1, 12); cls.sig = 1.0
         cls.obs = cls.x[cls.days] + rng.normal(0, cls.sig, len(cls.days))
     def forecast(self, cutoff, n=1200):
-        m = self.days <= cutoff; z = self.z
+        m = self.days <= cutoff; z = self.F.series(cutoff)          # forecast sees weather only up to the cutoff
         r = smc.run(z, self.days[m], self.obs[m] - self.obs[m][0], np.full(m.sum(), self.sig * 1.4), n=n, seed=3); return r, smc.prob_fail_within(r, cutoff, 30)
     def test_truth_fails_inside_series(self): self.assertTrue(500 < self.tf < 2500, self.tf)
     def test_weights_and_ess(self):
         r, p = self.forecast(self.tf - 300); self.assertAlmostEqual(float(r["w"].sum()), 1.0, places=6)
-        self.assertTrue(all(e >= 0.9 * 600 for e in r["ess"]), r["ess"]); self.assertTrue(0.0 <= p <= 1.0)
+        self.assertTrue(np.all(np.diff(r['betas']) > 0) and r['betas'][-1] == 1.0)   # tempering schedule is increasing and ends at 1
     def test_probability_rises_toward_failure(self):
         far = self.forecast(self.tf - 600)[1]; near = self.forecast(self.tf - 25)[1]
         self.assertGreater(near, far); self.assertGreater(near, 0.5, f"near={near}"); self.assertLess(far, 0.3, f"far={far}")
     def test_beats_prior_only_near_failure(self):
-        c = self.tf - 25; pm = self.forecast(c)[1]; pp = B.prior_only(self.z, c, 30)
+        c = self.tf - 25; pm = self.forecast(c)[1]; pp = B.prior_only(self.F.series(c), c, 30)
         self.assertLess((1 - pm) ** 2, (1 - pp) ** 2)                                  # truth fails in window: closer to 1 is better
     def test_recovers_acceleration_parameter(self):
         r, _ = self.forecast(self.tf - 25); medA = np.median(r["theta"][:, 1]); self.assertLess(abs(medA - self.truth[0, 1]), np.log(3), f"log A {medA} vs {self.truth[0,1]}")

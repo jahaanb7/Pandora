@@ -20,11 +20,11 @@ def inverse_velocity(obs_day, obs_x, from_day, days, n_boot=400, last=8, seed=2)
     if len(sp) < 5: return 0.0
     sp = sp[-last:]; sp = sp[sp[:, 1] > 1e-6]
     if len(sp) < 5: return 0.0
-    t, iv = sp[:, 0], 1.0 / sp[:, 1]; rng = np.random.default_rng(seed); hits = 0; ok = 0
+    t, iv = sp[:, 0], 1.0 / sp[:, 1]; rng = np.random.default_rng(seed); hits = 0
     b, a = np.polyfit(t, iv, 1); res = iv - (a + b * t)
     for _ in range(n_boot):
         ivb = a + b * t + rng.choice(res, len(res)); bb, aa = np.polyfit(t, ivb, 1)
-        if bb < 0: ok += 1; tf = -aa / bb; hits += (from_day < tf <= from_day + days)
+        if bb < 0: tf = -aa / bb; hits += (from_day < tf <= from_day + days)
     return float(hits / n_boot)
 def threshold(obs_day, obs_x, from_day, days):
     """Alarm (1.0) if the speed over the last ~90 days exceeds twice the speed over the 365 days before that, else 0.0."""
