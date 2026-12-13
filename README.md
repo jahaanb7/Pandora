@@ -2,6 +2,8 @@
 
 A browser tool that replays real Himalayan outburst floods on satellite terrain and helps engineers plan warnings for the villages downstream.
 
+**Live demo: [pandora.jahaan-bhavsar77.workers.dev](https://pandora.jahaan-bhavsar77.workers.dev/)**
+
 ![The flood replay reaching villages on South Lhonak 2023](docs/images/demo.gif)
 
 For the full story (the floods, the pipeline and why it matters) see [docs/OVERVIEW.md](docs/OVERVIEW.md).
@@ -41,7 +43,9 @@ For the full story (the floods, the pipeline and why it matters) see [docs/OVERV
 
 ## Getting started
 
-The viewer is deployed on Cloudflare Pages from `viewer/`, and every push to `main` redeploys it. To run your own copy locally:
+Use the live demo above. It is hosted on Cloudflare from the `viewer/` folder, and every push to `main` redeploys it. Pick a flood with `?site=bhote-koshi`, `?site=dig-tsho` or `?site=south-lhonak` after the address.
+
+To run your own copy on your computer instead:
 
 You need Node.js 18 or newer and Python 3.10 or newer.
 
@@ -51,7 +55,7 @@ cd Pandora/viewer
 python3 -m http.server 8080
 ```
 
-Open http://localhost:8080 (the same page the deployed site serves). Use `?site=bhote-koshi`, `?site=dig-tsho` or `?site=south-lhonak` to pick a flood.
+Then open http://localhost:8080 and add the same `?site=` choices.
 
 The viewer data is already in `viewer/data/` and three.js, geotiff.js and Motion are copied into `viewer/vendor/`, so the steps above are all you need. `viewer/` is a static site: deploy it to any static host with `viewer` as the root folder and no build command. Run `npm install && npm run vendor` to update the vendored libraries.
 
